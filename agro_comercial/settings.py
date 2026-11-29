@@ -147,6 +147,19 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Cache en disco: la comparten todos los procesos de gunicorn, asi los limites de intentos
+# (login, registro, mensajes) cuentan igual aunque cada pedido caiga en un proceso distinto
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': os.environ.get('CACHE_DIR', str(BASE_DIR / '.cache')),
+    }
+}
+if EJECUTANDO_TESTS:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+# Los tests crean muchas cuentas seguidas desde la misma IP: ahi el limite se prueba aparte
+LIMITES_ACTIVOS = not EJECUTANDO_TESTS
+
 # Login normal de Django con limite de intentos: tras 5 claves equivocadas la cuenta espera 15 minutos
 AUTHENTICATION_BACKENDS = ['mercado.seguridad.BackendConLimite']
 LOGIN_INTENTOS_MAXIMOS = int(os.environ.get('LOGIN_INTENTOS_MAXIMOS', '5'))
