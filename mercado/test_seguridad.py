@@ -209,3 +209,22 @@ class PruebasLanzamiento(TestCase):
         texto = self.client.get(reverse('informacion')).content.decode()
         self.assertIn('29733', texto)
         self.assertNotIn('etapa de prueba', texto)
+
+
+class PruebasLimites(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_registro_se_corta_tras_muchos_intentos(self):
+        from django.test import override_settings
+        with override_settings(LIMITES_ACTIVOS=True):
+            codigos = [self.client.post(reverse('registro'), {'username': f'bot{i}'}).status_code for i in range(7)]
+        self.assertEqual(codigos[:5], [200] * 5)
+        self.assertEqual(codigos[5:], [429, 429])
+
+    def test_get_no_cuenta(self):
+        from django.test import override_settings
+        with override_settings(LIMITES_ACTIVOS=True):
+            codigos = {self.client.get(reverse('login')).status_code for _ in range(30)}
+        self.assertEqual(codigos, {200})
