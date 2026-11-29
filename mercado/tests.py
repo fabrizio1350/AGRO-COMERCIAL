@@ -110,7 +110,7 @@ class PruebasOfertasYVencimiento(TestCase):
     def test_registro_lleva_a_ofertas(self):
         respuesta = self.client.post(reverse('registro'), {
             'username': 'nuevo', 'first_name': 'Luis', 'last_name': 'Quispe', 'email': 'luis@example.com',
-            'rol': 'COMPRADOR', 'password1': 'ClaveSegura2026!', 'password2': 'ClaveSegura2026!',
+            'rol': 'COMPRADOR', 'password1': 'ClaveSegura2026!', 'password2': 'ClaveSegura2026!', 'acepta_terminos': 'on',
         })
         self.assertRedirects(respuesta, reverse('ventas_por_oferta'), fetch_redirect_response=False)
 
@@ -419,7 +419,7 @@ class PruebasVerificacionVendedor(TestCase):
     def test_registro_de_vendedor_lleva_a_verificacion(self):
         respuesta = self.client.post(reverse('registro'), {
             'username': 'otro_productor', 'first_name': 'Luis', 'last_name': 'Mamani', 'email': 'luis@example.com',
-            'rol': 'PRODUCTOR', 'password1': 'ClaveSegura123', 'password2': 'ClaveSegura123',
+            'rol': 'PRODUCTOR', 'password1': 'ClaveSegura123', 'password2': 'ClaveSegura123', 'acepta_terminos': 'on',
             'ubicacion': 'Cayma, Arequipa',
         })
         self.assertRedirects(respuesta, reverse('configurar_puesto'))
