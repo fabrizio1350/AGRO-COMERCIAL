@@ -29,12 +29,11 @@ from .models import (
     Categoria, CompraTerminada, CuentaSinPagoOferta, ItemCarrito, Notificacion, PagoComision, PerfilUsuario, Producto, Puesto,
     ResenaProducto,
     UbicacionVendedor, VentaPuesto,
-    fecha_vencimiento_por_defecto,
 )
 from . import mercadopago
 from .forms import ResenaForm
 from .seguridad import renombrar_imagen, tipo_de_imagen
-from .views import asegurar_datos_iniciales, obtener_o_crear_perfil, ofertas_destacadas, con_precio_vigente
+from .views import obtener_o_crear_perfil, ofertas_destacadas, con_precio_vigente
 
 registro_pagos = logging.getLogger('mercado.pagos')
 
@@ -296,7 +295,6 @@ def datos_stock(producto):
 # ---------------------------------------------------------------- comprador
 
 def inicio(request):
-    asegurar_datos_iniciales()
     publicados = Producto.objects.publicados().select_related('categoria', 'productor__puesto', 'productor__perfil', 'ubicacion')
     ofertas = ofertas_destacadas()
     puestos = puestos_con_productos()
@@ -314,7 +312,6 @@ def inicio(request):
 
 
 def catalogo(request, ofertas=False):
-    asegurar_datos_iniciales()
     # La pagina Ofertas solo muestra las premium; las normales se ven en Productos con su etiqueta
     base = Producto.objects.ofertas_premium() if ofertas else Producto.objects.publicados()
     productos = con_precio_vigente(base.select_related('categoria', 'productor__puesto', 'productor__perfil', 'ubicacion'))
