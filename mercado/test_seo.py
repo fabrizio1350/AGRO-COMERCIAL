@@ -22,3 +22,15 @@ class SeoTests(TestCase):
         self.assertIn('<loc>https://mercofertas.proyects.site/catalogo/</loc>', texto)
         self.assertIn('<loc>https://mercofertas.proyects.site/ofertas/</loc>', texto)
         self.assertNotIn('/carrito/', texto)
+
+
+class PruebasFavicon(TestCase):
+    def test_favicon_ico(self):
+        respuesta = self.client.get('/favicon.ico')
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta['Content-Type'], 'image/x-icon')
+
+    def test_base_enlaza_favicon_con_url_real(self):
+        respuesta = self.client.get('/')
+        self.assertContains(respuesta, 'href="/favicon.ico"')
+        self.assertContains(respuesta, 'favicon-192.png')
