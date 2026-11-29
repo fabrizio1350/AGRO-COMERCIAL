@@ -63,3 +63,11 @@ def sitemap_xml(request):
         partes.append('  </url>')
     partes.append('</urlset>')
     return HttpResponse('\n'.join(partes) + '\n', content_type='application/xml; charset=utf-8')
+
+
+@require_GET
+@cache_control(max_age=86400, public=True)
+def favicon_ico(request):
+    """Google y algunos navegadores buscan el icono en /favicon.ico."""
+    with open(settings.BASE_DIR / 'static' / 'favicon.ico', 'rb') as archivo:
+        return HttpResponse(archivo.read(), content_type='image/x-icon')
