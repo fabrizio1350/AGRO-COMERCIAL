@@ -10,9 +10,6 @@
     </div>
 </div>
 
-<div class="alert alert-warning small mb-4" role="note">
-    MercOfertas es un proyecto de innovación en etapa de prueba. Los textos de términos y privacidad son una versión inicial y deben revisarse antes de abrir la plataforma al público.
-</div>
 
 <div class="row g-4">
     <div class="col-lg-8">
@@ -41,20 +38,30 @@
         <section class="info-bloque mb-5" id="terminos">
             <h2 class="h4 fw-bold mb-3">Términos y condiciones</h2>
             <ul class="text-secondary">
-                <li>Cada vendedor es responsable de la información, calidad y disponibilidad de lo que publica.</li>
+                <li>MercOfertas es una vitrina: muestra productos y ofertas de puestos de los mercados de Arequipa. No vende ni entrega productos.</li>
+                <li>La compra, el pago y la boleta o factura se hacen directamente entre el comprador y el vendedor en el puesto. MercOfertas no cobra comisión por esas compras.</li>
+                <li>Cada vendedor es responsable de la información, la calidad, el precio y la disponibilidad de lo que publica. El stock y los precios pueden cambiar mientras vas al puesto.</li>
                 <li>Los precios de oferta deben ser reales y menores al precio normal del producto.</li>
-                <li>El stock y los precios los actualiza el vendedor; pueden cambiar mientras vas al puesto.</li>
-                <li>La compra y el pago se hacen directamente entre el comprador y el vendedor en el puesto.</li>
-                <li>Se pueden retirar publicaciones con contenido falso u ofensivo.</li>
+                <li>Los vendedores pueden pagar para destacar una oferta (S/ {{ tarifa_normal|default:"0.50" }} normal o S/ {{ tarifa_premium|default:"1.00" }} premium). Ese pago es por la publicidad, no por las ventas.</li>
+                <li>Los productos de un vendedor se muestran cuando revisamos y aprobamos su puesto.</li>
+                <li>Podemos retirar publicaciones o cuentas con contenido falso, engañoso, ofensivo o que incumpla la ley.</li>
+                <li>Si tienes un reclamo o queja, escríbenos al correo de contacto y te respondemos en un plazo máximo de 15 días hábiles.</li>
             </ul>
         </section>
 
         <section class="info-bloque mb-5" id="privacidad">
-            <h2 class="h4 fw-bold mb-3">Privacidad</h2>
+            <h2 class="h4 fw-bold mb-3">Política de privacidad</h2>
+            <p class="text-secondary small">Cumplimos la Ley N.° 29733, Ley de Protección de Datos Personales, y su reglamento.</p>
             <ul class="text-secondary">
-                <li>Guardamos tu nombre y correo para tu cuenta. De los vendedores mostramos el nombre del puesto, su ubicación y sus formas de pago.</li>
-                <li>Las contraseñas se guardan encriptadas.</li>
-                <li>No vendemos tus datos a terceros.</li>
+                <li><strong>Quién trata tus datos:</strong> el equipo de MercOfertas (Arequipa, Perú). Contacto: {{ correo_contacto|default:"el correo de la sección Contacto" }}.</li>
+                <li><strong>Qué datos guardamos:</strong> nombre, correo y contraseña (encriptada) de tu cuenta; celular si lo das. De los vendedores, además, los datos del puesto (nombre, número, ubicación, horario, foto y formas de pago) y, para verificarlo, el DNI y fotos que envíen.</li>
+                <li><strong>Para qué:</strong> crear y proteger tu cuenta, mostrar los productos y puestos, permitir los mensajes entre comprador y vendedor, cobrar la publicidad de ofertas y verificar a los vendedores. No usamos tus datos para otros fines ni los vendemos.</li>
+                <li><strong>Qué es público:</strong> de los vendedores, solo el nombre, el puesto, su ubicación, horario, foto y formas de pago, y sus productos. De los compradores, solo el nombre en las opiniones que escriben. El correo, el celular y el DNI nunca se muestran.</li>
+                <li><strong>Con quién se comparten:</strong> solo con los servicios necesarios para que la web funcione: el servidor donde está alojada, Google (si entras con Google o para los mapas) y Mercado Pago (para pagar la publicidad; los datos de tu tarjeta los recibe Mercado Pago, nosotros no).</li>
+                <li><strong>Fotos de verificación y DNI:</strong> se guardan en una carpeta privada que solo puede abrir el equipo que revisa los puestos.</li>
+                <li><strong>Cuánto tiempo:</strong> mientras tengas tu cuenta. Si la borras, eliminamos tus datos, salvo lo que la ley nos obligue a guardar.</li>
+                <li><strong>Tus derechos (ARCO):</strong> puedes pedir ver, corregir, cancelar u oponerte al uso de tus datos escribiendo al correo de contacto. Respondemos en los plazos de la ley. Si no estás conforme, puedes acudir a la Autoridad Nacional de Protección de Datos Personales.</li>
+                <li><strong>Cookies:</strong> solo usamos las necesarias para mantener tu sesión y proteger los formularios. No usamos cookies de publicidad.</li>
             </ul>
         </section>
 
