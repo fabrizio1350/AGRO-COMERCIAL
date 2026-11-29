@@ -158,7 +158,7 @@
             {% for res in resenas %}
             <article class="opinion">
                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                    <strong class="small">{{ res.autor.first_name|default:res.autor.username }}{% if res.autor.perfil.es_demo %} {% include 'includes/etiqueta_demo.html' %}{% endif %}</strong>
+                    <strong class="small">{{ res.autor.first_name|default:"Cliente" }}{% if res.autor.perfil.es_demo %} {% include 'includes/etiqueta_demo.html' %}{% endif %}</strong>
                     <span class="estrellas" role="img" aria-label="{{ res.calificacion }} de 5 estrellas">{% for i in "12345" %}<i class="bi {% if forloop.counter <= res.calificacion %}bi-star-fill{% else %}bi-star{% endif %}" aria-hidden="true"></i>{% endfor %}</span>
                 </div>
                 <p class="small text-secondary mb-1">{{ res.comentario|linebreaksbr }}</p>
