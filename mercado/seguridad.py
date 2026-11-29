@@ -10,6 +10,7 @@ from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.core.cache import cache
 from django.dispatch import receiver
+from django.http import Http404
 
 INTENTOS_MAXIMOS = getattr(settings, 'LOGIN_INTENTOS_MAXIMOS', 5)
 MINUTOS_BLOQUEO = getattr(settings, 'LOGIN_MINUTOS_BLOQUEO', 15)
@@ -145,7 +146,16 @@ class ProteccionAdminMiddleware:
         if not request.path.startswith(self.prefijo):
             return self.get_response(request)
 
+        # Si en .env hay ADMIN_IPS, el panel solo existe para esas IP; para el resto da "no encontrado"
+        permitidas = getattr(settings, 'ADMIN_IPS', [])
+        if permitidas and _ip(request) not in permitidas:
+            registro_admin.warning('Intento de abrir el admin desde una IP no permitida: %s', _ip(request))
+            raise Http404()
+
         usuario = getattr(request, 'user', None)
+        if usuario is not None and usuario.is_authenticated and not usuario.is_staff:
+            # Un cliente con sesion iniciada no tiene por que saber que el panel existe
+            raise Http404()
         if usuario is not None and usuario.is_authenticated and usuario.is_staff:
             ahora = int(time.time())
             ultimo = request.session.get('admin_ultimo_movimiento')
