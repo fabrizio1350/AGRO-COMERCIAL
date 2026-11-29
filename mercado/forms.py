@@ -58,11 +58,11 @@ class RegistroUsuarioForm(UserCreationForm):
         required=False,
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Opcional (ej. Granja Familiar)'})
     )
-    cuenta_bancaria = forms.CharField(
-        label="Número de Cuenta en Soles para Depósito (Opcional)",
-        max_length=120,
-        required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Opcional (ej. BCP Soles: 191-12345678-0-99)'})
+    acepta_terminos = forms.BooleanField(
+        required=True,
+        label="Acepto los términos y condiciones y la política de privacidad",
+        error_messages={'required': 'Para crear tu cuenta debes aceptar los términos y la política de privacidad.'},
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
     )
 
     class Meta:
@@ -303,12 +303,11 @@ class PerfilForm(forms.ModelForm):
 
     class Meta:
         model = PerfilUsuario
-        fields = ['ruc_dni', 'telefono', 'ubicacion', 'nombre_finca', 'cuenta_bancaria']
+        fields = ['ruc_dni', 'telefono', 'ubicacion', 'nombre_finca']
         widgets = {
             'ruc_dni': forms.TextInput(attrs={'class': 'form-control'}),
             'telefono': forms.TextInput(attrs={'class': 'form-control'}),
             'nombre_finca': forms.TextInput(attrs={'class': 'form-control'}),
-            'cuenta_bancaria': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej. BCP Soles: 191-12345678-0-99'}),
         }
 
     def clean_email(self):
