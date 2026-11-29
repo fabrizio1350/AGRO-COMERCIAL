@@ -239,15 +239,12 @@ PUBLICACION_DIAS_VIGENCIA = int(os.environ.get('PUBLICACION_DIAS_VIGENCIA', '30'
 PUBLICACION_DIAS_MAXIMO = int(os.environ.get('PUBLICACION_DIAS_MAXIMO', '90'))
 
 # ==============================================================================
-# CREDENCIALES DE GOOGLE OAUTH, PASARELA CULQI Y CORREO GMAIL (DESDE .env)
+# CREDENCIALES DE GOOGLE OAUTH Y CORREO GMAIL (DESDE .env)
 # ==============================================================================
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
 GOOGLE_MAPS_API_KEY = os.environ.get('GOOGLE_MAPS_API_KEY', '')
 
-# Llaves de prueba (Sandbox) de Culqi
-CULQI_PUBLIC_KEY = os.environ.get('CULQI_PUBLIC_KEY', 'pk_test_0000000000000000')
-CULQI_SECRET_KEY = os.environ.get('CULQI_SECRET_KEY', '')
 
 # Configuracion de envio de comprobantes por Gmail SMTP
 EMAIL_HOST = 'smtp.gmail.com'
