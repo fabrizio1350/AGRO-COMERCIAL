@@ -72,7 +72,7 @@
                             <th>Total</th>
                             <th>Método Pago</th>
                             <th>Estado</th>
-                            <th>Boleta</th>
+                            <th>Constancia</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -89,7 +89,7 @@
                             <td>
                                 {% if ped.codigo_transaccion %}
                                 <a href="{% url 'comprobante_pago' ped.codigo_transaccion %}" class="btn btn-outline-secondary btn-sm">
-                                    Ver Boleta
+                                    Ver constancia
                                 </a>
                                 {% else %}
                                 <span class="text-muted small">-</span>
