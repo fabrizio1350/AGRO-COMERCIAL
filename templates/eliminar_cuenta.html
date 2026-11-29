@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar mi cuenta | MercOfertas{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="bg-white border rounded-3 p-4 shadow-sm">
+            <h1 class="h4 fw-bold mb-3">Eliminar mi cuenta</h1>
+            <p class="text-secondary">Se borrarán para siempre tu cuenta, tus datos personales, tu puesto, tus productos, tus mensajes, tus opiniones y las fotos y documentos que enviaste para la verificación. Esto no se puede deshacer.</p>
+            <p class="text-secondary small">Los pagos que hiciste por Mercado Pago quedan en tu cuenta de Mercado Pago.</p>
+            <form method="post" class="mt-3">
+                {% csrf_token %}
+                {% if con_clave %}
+                    <label for="password" class="form-label small fw-semibold">Escribe tu contraseña para confirmar</label>
+                    <input type="password" name="password" id="password" class="form-control" autocomplete="current-password" required>
+                {% else %}
+                    <label for="confirmacion" class="form-label small fw-semibold">Escribe ELIMINAR para confirmar</label>
+                    <input type="text" name="confirmacion" id="confirmacion" class="form-control" autocomplete="off" required>
+                {% endif %}
+                {% if error %}<div class="text-danger small mt-1">{{ error }}</div>{% endif %}
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-danger fw-semibold">Eliminar mi cuenta</button>
+                    <a href="{% url 'perfil' %}" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
