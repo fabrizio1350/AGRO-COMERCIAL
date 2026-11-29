@@ -91,7 +91,7 @@ class PuestoForm(forms.ModelForm):
         datos = super().clean()
         if not (datos.get('nombre') or '').strip():
             vendedor = self.instance.vendedor if self.instance.vendedor_id else None
-            nombre = (vendedor.first_name or vendedor.username) if vendedor else ''
+            nombre = vendedor.first_name if vendedor else ''  # el usuario sale del correo: no se muestra
             datos['nombre'] = f'Puesto de {nombre}'[:100] if nombre else 'Mi puesto'
         if not any(datos.get(campo) for campo in ('efectivo', 'tarjeta', 'yape_plin')):
             raise forms.ValidationError('Elige al menos una forma de pago.')
