@@ -194,3 +194,18 @@ class PruebasPestanaVendedor(TestCase):
         self.client.logout()
         respuesta = self.client.post(reverse('login'), {'username': 'mixta', 'password': 'Clave-segura-2026', 'modo_rol': 'PRODUCTOR'})
         self.assertRedirects(respuesta, reverse('panel_productor'), fetch_redirect_response=False)
+
+
+class PruebasLanzamiento(TestCase):
+    def test_registro_exige_aceptar_terminos(self):
+        respuesta = self.client.post(reverse('registro'), {
+            'username': 'sin_acepto', 'first_name': 'Ana', 'last_name': 'Paz', 'email': 'ana@gmail.com',
+            'rol': 'COMPRADOR', 'password1': 'Mercado-San-Camilo-8', 'password2': 'Mercado-San-Camilo-8',
+        })
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(User.objects.filter(username='sin_acepto').exists())
+
+    def test_informacion_no_tiene_aviso_de_prueba(self):
+        texto = self.client.get(reverse('informacion')).content.decode()
+        self.assertIn('29733', texto)
+        self.assertNotIn('etapa de prueba', texto)
