@@ -41,7 +41,7 @@ from .forms import (
     PerfilForm,
     VerificacionVendedorForm,
 )
-from .seguridad import login_bloqueado
+from .seguridad import limitar, login_bloqueado
 
 
 
@@ -219,6 +219,7 @@ def perfil_productor(request, usuario_id):
     })
 
 
+@limitar('registro', 5, 60 * 60)
 def registro_vista(request):
     if request.user.is_authenticated:
         return redirect('inicio')
@@ -252,6 +253,7 @@ def registro_vista(request):
     return render(request, 'registro.html', {'form': form, 'rol_inicial': rol_inicial})
 
 
+@limitar('login', 20, 15 * 60)
 def login_vista(request):
     """Apartado de Login que permite ingresar con usuario o con correo Gmail y contrasena encriptada."""
     if request.user.is_authenticated:
@@ -728,6 +730,7 @@ def conversaciones_de(usuario):
 
 
 @login_required
+@limitar('chat', 20, 60 * 60, por='usuario')
 def iniciar_chat(request, producto_id):
     """El comprador abre (o retoma) la conversacion con el vendedor de un producto."""
     producto = get_object_or_404(Producto, id=producto_id)
@@ -785,6 +788,7 @@ def mensajes(request, conversacion_id=None):
 
 
 @login_required
+@limitar('mensaje', 40, 10 * 60, por='usuario')
 def enviar_mensaje(request, conversacion_id):
     conversacion = get_object_or_404(Conversacion, id=conversacion_id)
     if not conversacion.participa(request.user):
