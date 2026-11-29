@@ -83,7 +83,15 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-success w-100 py-2 fw-semibold mt-4">
+                <div class="form-check mt-4">
+                    {{ form.acepta_terminos }}
+                    <label class="form-check-label small" for="{{ form.acepta_terminos.id_for_label }}">
+                        Acepto los <a href="{% url 'informacion' %}#terminos" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="{% url 'informacion' %}#privacidad" target="_blank" rel="noopener">política de privacidad</a>, y autorizo el uso de mis datos para mi cuenta en MercOfertas.
+                    </label>
+                    {% if form.acepta_terminos.errors %}<div class="text-danger small mt-1">{{ form.acepta_terminos.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 py-2 fw-semibold mt-3">
                     Crear mi cuenta
                 </button>
             </form>
