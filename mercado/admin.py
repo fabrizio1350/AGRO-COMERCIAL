@@ -256,6 +256,11 @@ class VerificacionVendedorAdmin(admin.ModelAdmin):
             verificacion.revisado_por = request.user
             verificacion.motivo_rechazo = ''
             verificacion.save()
+            # Ya se comprobó: se borra la foto del DNI y del documento del negocio (solo queda la marca de revisado)
+            from .limpieza import borrar_archivo
+            for campo in ('foto_documento', 'documento_organizacion'):
+                borrar_archivo(getattr(verificacion, campo))
+            VerificacionVendedor.objects.filter(pk=verificacion.pk).update(foto_documento='', documento_organizacion='')
             Notificacion.avisar(verificacion.usuario, "¡Tu puesto fue verificado! Tus productos ya muestran la insignia Puesto verificado.",
                                 reverse('panel_productor'), 'bi-patch-check-fill')
             aprobados += 1
