@@ -5,6 +5,11 @@ from django.views.static import serve
 from django.contrib.staticfiles.views import serve as servir_estatico
 import re
 
+from mercado.seguridad import limitar
+
+# Maximo 10 intentos de entrar al panel cada 15 minutos por IP (ademas del bloqueo por usuario)
+admin.site.login = limitar('admin_login', 10, 15 * 60)(admin.site.login)
+
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path('', include('mercado.urls')),
