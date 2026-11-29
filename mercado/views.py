@@ -664,6 +664,33 @@ def perfil_vista(request):
     })
 
 
+@login_required
+@limitar('eliminar_cuenta', 5, 3600, por='usuario')
+def eliminar_cuenta(request):
+    """Derecho de cancelacion (Ley 29733): la persona borra su cuenta y todos sus datos.
+    Se pide la contraseña (o escribir ELIMINAR si entra con Google) para que nadie lo haga por error."""
+    usuario = request.user
+    if usuario.is_staff or usuario.is_superuser:
+        messages.error(request, "Las cuentas del equipo no se pueden borrar desde aquí.")
+        return redirect('perfil')
+    con_clave = usuario.has_usable_password()
+    error = ''
+    if request.method == 'POST':
+        if con_clave:
+            confirmado = usuario.check_password(request.POST.get('password', ''))
+            error = "La contraseña no es correcta."
+        else:
+            confirmado = request.POST.get('confirmacion', '').strip().upper() == 'ELIMINAR'
+            error = "Escribe ELIMINAR para confirmar."
+        if confirmado:
+            with transaction.atomic():
+                logout(request)
+                usuario.delete()
+            messages.success(request, "Tu cuenta y tus datos fueron eliminados. Gracias por usar MercOfertas.")
+            return redirect('inicio')
+    return render(request, 'eliminar_cuenta.html', {'con_clave': con_clave, 'error': error if request.method == 'POST' else ''})
+
+
 # ---------------------------------------------------------------------------
 # Fotos extra, favoritos, notificaciones y chat comprador - vendedor
 # ---------------------------------------------------------------------------
