@@ -105,7 +105,7 @@ class PagoPorYapeTests(Base):
         lista = reverse('admin:mercado_pagocomision_changelist')
         accion = {'action': 'confirmar_pagos', '_selected_action': [pago.pk]}
         # El vendedor no entra al panel de administracion
-        self.assertEqual(self.client.post(lista, accion).status_code, 302)
+        self.assertEqual(self.client.post(lista, accion).status_code, 404)
         pago.refresh_from_db()
         self.assertEqual(pago.estado, 'PENDIENTE')
         self.client.force_login(self.admin)
@@ -289,7 +289,7 @@ class PanelDeAdministracionTests(Base):
         pago = PagoComision.objects.get()
         url = reverse('admin:mercado_pagocomision_revisar', args=[pago.pk])
         # Solo el personal entra; el vendedor no puede confirmarse su propio pago
-        self.assertEqual(self.client.post(url, {'accion': 'confirmar'}).status_code, 302)
+        self.assertEqual(self.client.post(url, {'accion': 'confirmar'}).status_code, 404)
         pago.refresh_from_db()
         self.assertEqual(pago.estado, 'PENDIENTE')
         self.client.force_login(self.admin)
