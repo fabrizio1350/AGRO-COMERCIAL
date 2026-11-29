@@ -81,6 +81,9 @@ def limitar(accion, maximo, segundos, por='ip'):
         def envoltura(request, *args, **kwargs):
             if request.method == 'POST' and getattr(settings, 'LIMITES_ACTIVOS', True):
                 quien = request.user.pk if por == 'usuario' and request.user.is_authenticated else _ip(request)
+                if quien in ('127.0.0.1', '::1', '?'):
+                    # Sin X-Real-IP de nginx todos parecerian la misma persona: no se limita para no frenar a todos
+                    return vista(request, *args, **kwargs)
                 clave = f'limite:{accion}:{quien}'
                 if cache.add(clave, 1, segundos):
                     total = 1
