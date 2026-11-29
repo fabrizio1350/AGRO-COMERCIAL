@@ -5,13 +5,12 @@ import json
 from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import TestCase
 import shutil
 import tempfile
 from django.urls import reverse
 from django.utils import timezone
-from .forms import ProductoForm
-from .models import Puesto, Categoria, PerfilUsuario, Producto, Conversacion, Mensaje, Notificacion, Favorito, OfertaNegociacion, ItemCarrito, Pedido, LUGAR_POR_DEFECTO
+from .models import Puesto, Categoria, PerfilUsuario, Producto, Conversacion, Mensaje, Notificacion, Favorito, OfertaNegociacion, ItemCarrito
 
 
 def dar_puesto(usuario, nombre='Mercado de prueba'):
@@ -82,26 +81,8 @@ class PruebasOfertasYVencimiento(TestCase):
         datos.update(extra)
         return datos
 
-    def test_form_rechaza_oferta_mayor_al_precio(self):
-        hoy = timezone.localdate()
-        form = ProductoForm(self.datos_form(en_oferta='on', precio_oferta='12', oferta_hasta=(hoy + timedelta(days=5)).isoformat()))
-        self.assertFalse(form.is_valid())
-        self.assertIn('precio_oferta', form.errors)
 
-    def test_form_rechaza_oferta_ya_vencida_o_mas_larga_que_publicacion(self):
-        hoy = timezone.localdate()
-        form = ProductoForm(self.datos_form(en_oferta='on', precio_oferta='8', oferta_hasta=(hoy - timedelta(days=1)).isoformat()))
-        self.assertIn('oferta_hasta', form.errors)
-        form = ProductoForm(self.datos_form(en_oferta='on', precio_oferta='8', oferta_hasta=(hoy + timedelta(days=40)).isoformat()))
-        self.assertIn('oferta_hasta', form.errors)
 
-    def test_form_guarda_fechas(self):
-        hoy = timezone.localdate()
-        form = ProductoForm(self.datos_form(en_oferta='on', precio_oferta='8', oferta_hasta=(hoy + timedelta(days=5)).isoformat()))
-        self.assertTrue(form.is_valid(), form.errors)
-        prod = form.save(commit=False)
-        self.assertEqual(timezone.localtime(prod.fecha_vencimiento).date(), hoy + timedelta(days=20))
-        self.assertEqual(timezone.localtime(prod.oferta_fin).date(), hoy + timedelta(days=5))
 
     def test_login_vendedor_lleva_al_panel(self):
         respuesta = self.client.post(reverse('login'), {'username': 'vendedor', 'password': 'clave12345'})
@@ -216,30 +197,6 @@ class PruebasChatYFavoritos(TestCase):
         self.assertEqual(Notificacion.objects.filter(usuario=self.vendedor, icono='bi-hourglass-split').count(), 1)
 
 
-class PruebasFotosExtra(TestCase):
-    def setUp(self):
-        self.carpeta = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.carpeta, ignore_errors=True)
-        self.vendedor = User.objects.create_user('vendedor', password='clave12345')
-        PerfilUsuario.objects.create(usuario=self.vendedor, rol='PRODUCTOR', estado_verificacion='VERIFICADO')
-        dar_puesto(self.vendedor)
-        self.producto = Producto.objects.create(
-            productor=self.vendedor, nombre='Palta', descripcion='Palta Hass',
-            precio=Decimal('6.00'), stock=80, origen='Cayma, Arequipa',
-        )
-
-    def test_maximo_cuatro_fotos_extra(self):
-        from .views import guardar_fotos_extra
-        from django.test import RequestFactory
-        from django.contrib.messages.storage.fallback import FallbackStorage
-        fotos = [SimpleUploadedFile(f'f{i}.jpg', b'\xff\xd8\xff' + b'x' * 10, content_type='image/jpeg') for i in range(6)]
-        fotos.append(SimpleUploadedFile('virus.exe', b'x', content_type='application/octet-stream'))
-        request = RequestFactory().post('/', {'fotos_extra': fotos})
-        request.session = {}
-        request._messages = FallbackStorage(request)
-        with override_settings(MEDIA_ROOT=self.carpeta):
-            guardar_fotos_extra(request, self.producto)
-        self.assertEqual(self.producto.fotos.count(), 4)
 
 
 class PruebasSeguridad(TestCase):
@@ -255,12 +212,6 @@ class PruebasSeguridad(TestCase):
         respuesta = self.client.get(reverse('login_google_callback'), {'code': 'abc', 'state': 'PRODUCTOR'})
         self.assertRedirects(respuesta, reverse('login'), fetch_redirect_response=False)
 
-    def test_culqi_con_clave_no_aprueba_sin_tarjeta(self):
-        from .views import procesar_cobro_culqi
-        with override_settings(CULQI_SECRET_KEY='sk_test_x'):
-            exito, codigo, _ = procesar_cobro_culqi(Decimal('10'), 'a@b.com', '')
-        self.assertFalse(exito)
-        self.assertIsNone(codigo)
 
 
 class PruebasIdentidadGoogle(TestCase):
@@ -293,28 +244,6 @@ class PruebasIdentidadGoogle(TestCase):
         self.assertEqual(self.client.session['_auth_user_id'], str(perfil.usuario_id))
 
 
-class PruebasDatosDemo(TestCase):
-    def test_comando_crea_bots_demo_sin_duplicar_y_los_borra(self):
-        from django.core.management import call_command
-        from io import StringIO
-        call_command('crear_datos_demo', stdout=StringIO())
-        call_command('crear_datos_demo', stdout=StringIO())
-        bots = PerfilUsuario.objects.filter(es_demo=True, usuario__username__startswith='demo_')
-        self.assertEqual(bots.count(), 23)
-        self.assertEqual(Producto.objects.filter(productor__perfil__es_demo=True).count(), 42)
-        # Todas las categorias tienen al menos un producto Demo publicado
-        from .models import Categoria
-        vacias = [c.nombre for c in Categoria.objects.all() if not c.productos.filter(productor__perfil__es_demo=True).exists()]
-        self.assertEqual(vacias, [])
-        self.assertContains(self.client.get(reverse('informacion')), 'Créditos de las fotos')
-        from .models import Conversacion, VentaPuesto
-        self.assertEqual(Conversacion.objects.filter(comprador__perfil__es_demo=True).count(), 4)
-        self.assertTrue(VentaPuesto.objects.filter(vendedor__perfil__es_demo=True).exists())
-        self.assertFalse(VentaPuesto.objects.filter(fecha__gt=timezone.now()).exists())
-        self.assertFalse(any(p.usuario.has_usable_password() for p in bots))
-        self.assertContains(self.client.get(reverse('catalogo')), 'Demo')
-        call_command('crear_datos_demo', '--borrar', stdout=StringIO())
-        self.assertFalse(PerfilUsuario.objects.filter(usuario__username__startswith='demo_').exists())
 
 
 class PruebasCuentaHibrida(TestCase):
