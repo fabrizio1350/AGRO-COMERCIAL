@@ -36,7 +36,7 @@ class AdminEstiloYSeguridadTests(TestCase):
     def test_usuario_normal_no_entra_al_admin(self):
         normal = User.objects.create_user('vecino', 'v@ejemplo.com', 'ClaveMuySegura123')
         self.client.force_login(normal)
-        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
 
     def test_la_web_publica_no_lleva_cabeceras_del_admin(self):
         respuesta = self.client.get('/')
