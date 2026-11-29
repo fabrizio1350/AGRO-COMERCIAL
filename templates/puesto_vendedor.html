@@ -53,7 +53,7 @@
                     <label class="form-label small fw-semibold" for="{{ form.nombre.id_for_label }}">Nombre de esta ubicación (opcional)</label>
                     {{ form.nombre }}
                     {% if form.nombre.errors %}<div class="text-danger small mt-1">{{ form.nombre.errors|striptags }}</div>{% endif %}
-                    <div class="form-text">Con este nombre la eliges al publicar. Si lo dejas vacío, aparecerá como «Puesto de {{ user.first_name|default:user.username }}».</div>
+                    <div class="form-text">Con este nombre la eliges al publicar. Si lo dejas vacío, aparecerá como «{% if user.first_name %}Puesto de {{ user.first_name }}{% else %}Mi puesto{% endif %}».</div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label small fw-semibold" for="{{ form.numero.id_for_label }}">{{ form.numero.label }} (opcional)</label>
