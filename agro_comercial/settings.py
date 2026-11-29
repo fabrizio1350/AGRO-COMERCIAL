@@ -230,6 +230,8 @@ def _version_estaticos():
 VERSION_ESTATICOS = _version_estaticos()
 
 # Correo de contacto que se muestra en la pagina de ayuda (opcional)
+# Direccion publica de la web (se usa en robots.txt y sitemap.xml)
+SITIO_URL = os.environ.get('SITIO_URL', 'https://mercofertas.proyects.site')
 CORREO_CONTACTO = os.environ.get('CORREO_CONTACTO', 'mercofestas.peru@gmail.com')
 
 # Dias que dura una publicacion antes de vencer (y el maximo que puede elegir el vendedor)
