@@ -8,8 +8,8 @@
         <span class="avatar-inicial avatar-grande">{{ productor.first_name|default:"V"|slice:":1"|upper }}</span>
         <div class="flex-grow-1">
             <span class="antetitulo text-white-50"><i class="bi bi-shop" aria-hidden="true"></i>Vendedor</span>
-            <h1 class="h2 fw-bold mb-1">{{ productor.get_full_name|default:"Vendedor" }} {% if perfil.es_demo %}{% include 'includes/etiqueta_demo.html' %}{% elif perfil.vendedor_verificado %}{% include 'includes/etiqueta_verificado.html' with p=perfil %}{% endif %}</h1>
-            {% if perfil.es_demo %}<p class="small mb-1 opacity-75">Este es un vendedor de prueba: sus datos, productos y fotos son de ejemplo.</p>{% elif perfil.vendedor_verificado and perfil.usuario.verificacion.comprobado_texto %}<p class="small mb-1 opacity-75"><i class="bi bi-patch-check me-1" aria-hidden="true"></i>MercOfertas comprobó: {{ perfil.usuario.verificacion.comprobado_texto }}.</p>{% endif %}
+            <h1 class="h2 fw-bold mb-1">{{ productor.get_full_name|default:"Vendedor" }} {% if perfil.vendedor_verificado %}{% include 'includes/etiqueta_verificado.html' with p=perfil %}{% endif %}</h1>
+            {% if perfil.vendedor_verificado and perfil.usuario.verificacion.comprobado_texto %}<p class="small mb-1 opacity-75"><i class="bi bi-patch-check me-1" aria-hidden="true"></i>MercOfertas comprobó: {{ perfil.usuario.verificacion.comprobado_texto }}.</p>{% endif %}
             <p class="mb-0 opacity-75">
                 {% if productor.puesto %}<strong>{{ productor.puesto.nombre }}</strong>{% if productor.puesto.numero %} · Puesto {{ productor.puesto.numero }}{% endif %} · {% elif perfil.nombre_finca %}<strong>{{ perfil.nombre_finca }}</strong> · {% endif %}
                 <i class="bi bi-geo-alt" aria-hidden="true"></i> {{ perfil.ubicacion|default:"Arequipa" }}
@@ -52,7 +52,7 @@
                 {% for i in "12345" %}<i class="bi {% if forloop.counter <= r.calificacion %}bi-star-fill{% else %}bi-star{% endif %}" aria-hidden="true"></i>{% endfor %}
             </div>
             <p class="mb-2">{{ r.comentario }}</p>
-            <small class="text-muted">{{ r.autor.first_name|default:"Cliente" }}{% if r.autor.perfil.es_demo %} {% include 'includes/etiqueta_demo.html' %}{% endif %} · {{ r.producto.nombre }}</small>
+            <small class="text-muted">{{ r.autor.first_name|default:"Cliente" }} · {{ r.producto.nombre }}</small>
         </div>
     </div>
     {% endfor %}
