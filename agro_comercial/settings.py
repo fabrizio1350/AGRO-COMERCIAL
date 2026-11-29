@@ -172,6 +172,8 @@ SESSION_COOKIE_AGE = 7 * 24 * 60 * 60
 ADMIN_URL = os.environ.get('ADMIN_URL', 'admin/').strip('/') + '/'
 # Minutos sin moverse en el admin antes de pedir la contraseña otra vez
 ADMIN_MINUTOS_INACTIVO = int(os.environ.get('ADMIN_MINUTOS_INACTIVO', '30'))
+# Opcional: solo estas IP pueden abrir el panel (separadas por coma). Vacio = cualquiera con la ruta secreta
+ADMIN_IPS = [ip.strip() for ip in os.environ.get('ADMIN_IPS', '').split(',') if ip.strip()]
 
 LANGUAGE_CODE = 'es-pe'
 
