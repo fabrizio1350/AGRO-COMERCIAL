@@ -49,6 +49,7 @@ urlpatterns = [
     path('pedido/<int:pedido_id>/estado/', views.cambiar_estado_pedido, name='cambiar_estado_pedido'),
     path('mis-pedidos/', views.mis_pedidos, name='mis_pedidos'),
     path('perfil/', views.perfil_vista, name='perfil'),
+    path('perfil/eliminar-cuenta/', views.eliminar_cuenta, name='eliminar_cuenta'),
     path('productor/<int:usuario_id>/', views.perfil_productor, name='perfil_productor'),
     path('favoritos/', views.mis_favoritos, name='mis_favoritos'),
     path('favoritos/<int:producto_id>/', views.alternar_favorito, name='alternar_favorito'),
