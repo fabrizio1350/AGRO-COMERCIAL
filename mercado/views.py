@@ -387,7 +387,7 @@ def procesar_cobro_culqi(total_soles, correo_gmail, culqi_token):
 
 def enviar_comprobante_gmail(usuario, correo_destino, codigo_tx, lista_pedidos, total_pagar, metodo_pago):
     """
-    Envía por correo Gmail la Boleta de Venta Electrónica formal de la compra procesada.
+    Envía por correo la constancia del pedido (no es boleta: la boleta la entrega el vendedor).
     Usa smtplib directo con las credenciales de .env para que funcione al instante.
     """
     import smtplib
@@ -400,14 +400,14 @@ def enviar_comprobante_gmail(usuario, correo_destino, codigo_tx, lista_pedidos, 
     try:
         primer_ped = lista_pedidos[0] if lista_pedidos else None
         num_correlativo = f"{primer_ped.id:06d}" if primer_ped else "000001"
-        serie_boleta = f"B001-{num_correlativo}"
+        serie_boleta = f"P-{num_correlativo}"
         fecha_emision = timezone.localtime(primer_ped.fecha_pedido).strftime("%d/%m/%Y %H:%M") if primer_ped else timezone.now().strftime("%d/%m/%Y %H:%M")
         nombre_cliente = f"{usuario.first_name} {usuario.last_name}".strip() or usuario.username
         direccion_cliente = f"{primer_ped.direccion_entrega} - {primer_ped.ciudad_destino}" if primer_ped else "Perú"
         telefono_cliente = primer_ped.telefono_contacto if primer_ped else "-"
         subtotal_productos = sum(p.total for p in lista_pedidos)
     except Exception:
-        serie_boleta = "B001-000001"
+        serie_boleta = "P-000001"
         fecha_emision = "26/10/2026"
         nombre_cliente = usuario.username
         direccion_cliente = "Perú"
@@ -439,10 +439,10 @@ def enviar_comprobante_gmail(usuario, correo_destino, codigo_tx, lista_pedidos, 
         ]
     )
 
-    asunto = f"Boleta de Venta Electrónica {serie_boleta} ({codigo_tx}) - MercOfertas"
+    asunto = f"Constancia de pedido {serie_boleta} ({codigo_tx}) - MercOfertas"
     cuerpo_texto = (
-        f"AGROCOMERCIAL PERÚ S.A.C. - RUC: 20608945123\n"
-        f"BOLETA DE VENTA ELECTRÓNICA: {serie_boleta}\n"
+        f"MercOfertas - Ofertas de los mercados de Arequipa\n"
+        f"CONSTANCIA DE PEDIDO: {serie_boleta} (no es comprobante de pago)\n"
         f"====================================================\n"
         f"Fecha de Emisión   : {fecha_emision}\n"
         f"Código de Operación: {codigo_tx}\n"
@@ -456,33 +456,30 @@ def enviar_comprobante_gmail(usuario, correo_destino, codigo_tx, lista_pedidos, 
         f"{lineas_productos}\n"
         f"  - [SERV-LOG] 1 SERV | Despacho y Guía de Remisión -> S/ 15.00\n"
         f"----------------------------------------------------\n"
-        f"OP. EXONERADA (RÉGIMEN AGRARIO) : S/ {subtotal_productos}\n"
+        f"SUBTOTAL PRODUCTOS              : S/ {subtotal_productos}\n"
         f"SERVICIO DE DESPACHO Y ACOPIO   : S/ 15.00\n"
-        f"I.G.V. (0.00% EXONERADO)        : S/ 0.00\n"
         f"IMPORTE TOTAL                   : S/ {total_pagar}\n"
         f"ESTADO DE PAGO                  : {primer_ped.get_estado_pago_display() if primer_ped else '-'}\n"
         f"====================================================\n"
-        f"Representación impresa de la Boleta de Venta Electrónica.\n"
+        f"Esta constancia no es boleta ni factura. El comprobante de pago lo entrega el vendedor.\n"
         f"Gracias por su preferencia en MercOfertas."
     )
 
     estado_pago = primer_ped.get_estado_pago_display() if primer_ped else 'Pendiente de verificación'
     cuerpo_html = f"""
     <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 680px; margin: 0 auto; border: 1px solid #cfd6cf; background-color: #ffffff; color: #222222;">
-        <!-- Cabecera Formal tipo SUNAT -->
+        <!-- Cabecera de la constancia -->
         <table style="width: 100%; border-collapse: collapse; padding: 20px; border-bottom: 2px solid #264a32;">
             <tr>
                 <td style="padding: 20px; vertical-align: top; width: 60%;">
-                    <div style="font-size: 18px; font-weight: bold; color: #264a32; letter-spacing: 0.5px;">AGROCOMERCIAL PERÚ S.A.C.</div>
-                    <div style="font-size: 12px; color: #555; margin-top: 4px;">Plataforma de Comercialización Agrícola Directa del Productor</div>
-                    <div style="font-size: 11px; color: #666; margin-top: 2px;">Av. Ejército 1020, Cayma - Arequipa | Central: (054) 640-889</div>
-                    <div style="font-size: 11px; color: #666;">Correo: facturacion@agrocomercial.pe</div>
+                    <div style="font-size: 18px; font-weight: bold; color: #264a32; letter-spacing: 0.5px;">MercOfertas</div>
+                    <div style="font-size: 12px; color: #555; margin-top: 4px;">Ofertas de los mercados de Arequipa</div>
                 </td>
                 <td style="padding: 20px; vertical-align: top; width: 40%; text-align: center;">
                     <div style="border: 2px solid #264a32; border-radius: 4px; padding: 10px 8px; background-color: #f8fbf8;">
-                        <div style="font-size: 12px; font-weight: bold; color: #222;">R.U.C. N° 20608945123</div>
+                        <div style="font-size: 12px; font-weight: bold; color: #222;">NO ES COMPROBANTE DE PAGO</div>
                         <div style="font-size: 13px; font-weight: bold; color: #ffffff; background-color: #264a32; margin: 6px -8px; padding: 4px 0;">
-                            BOLETA DE VENTA ELECTRÓNICA
+                            CONSTANCIA DE PEDIDO
                         </div>
                         <div style="font-size: 14px; font-weight: bold; color: #264a32;">N° {serie_boleta}</div>
                     </div>
@@ -549,31 +546,26 @@ def enviar_comprobante_gmail(usuario, correo_destino, codigo_tx, lista_pedidos, 
             </table>
         </div>
 
-        <!-- Totales y Pie de Boleta -->
+        <!-- Totales -->
         <div style="padding: 0 20px 20px 20px;">
             <table style="width: 100%; border-collapse: collapse;">
                 <tr>
                     <td style="width: 55%; vertical-align: top; padding-right: 15px; font-size: 11px; color: #666;">
                         <div style="border: 1px dashed #c5cec5; padding: 10px; background-color: #fbfcfb;">
-                            <strong>OBSERVACIONES LEGALES:</strong><br>
-                            • Bienes agrícolas exonerados del IGV según Apéndice I de la Ley del IGV.<br>
-                            • Representación impresa de la <strong>Boleta de Venta Electrónica {serie_boleta}</strong>.<br>
+                            <strong>OBSERVACIONES:</strong><br>
+                            • Esta constancia no es boleta ni factura: el comprobante de pago lo entrega el vendedor.<br>
                             • Estado de pago: <strong>{estado_pago}</strong> · Referencia: <strong>{escape(codigo_tx)}</strong>
                         </div>
                     </td>
                     <td style="width: 45%; vertical-align: top;">
                         <table style="width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid #d5dbd5;">
                             <tr>
-                                <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; color: #555;">OP. EXONERADA (S/):</td>
+                                <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; color: #555;">SUBTOTAL (S/):</td>
                                 <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; font-weight: bold;">S/ {subtotal_productos}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; color: #555;">DESPACHO Y GUÍA (S/):</td>
                                 <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; font-weight: bold;">S/ 15.00</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; color: #555;">I.G.V. (0.00%):</td>
-                                <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; font-weight: bold;">S/ 0.00</td>
                             </tr>
                             <tr style="background-color: #264a32; color: #ffffff; font-size: 14px;">
                                 <td style="padding: 8px 10px; text-align: right; font-weight: bold;">IMPORTE TOTAL:</td>
@@ -650,7 +642,11 @@ def inicio(request):
 def informacion(request):
     """Preguntas frecuentes, terminos, privacidad, contacto y creditos de las fotos."""
     from .fotos_demo import creditos
-    return render(request, 'informacion.html', {'creditos_fotos': creditos()})
+    return render(request, 'informacion.html', {
+        'creditos_fotos': creditos(),
+        'tarifa_normal': f'{settings.TARIFA_OFERTA_NORMAL:.2f}',
+        'tarifa_premium': f'{settings.TARIFA_OFERTA_PREMIUM:.2f}',
+    })
 
 
 def catalogo(request):
@@ -1207,7 +1203,7 @@ def comprobante_pago(request, codigo):
         return redirect('mis_pedidos')
 
     primer_pedido = pedidos_tx.first()
-    serie_boleta = f"B001-{primer_pedido.id:06d}" if primer_pedido else "B001-000001"
+    serie_boleta = f"P-{primer_pedido.id:06d}" if primer_pedido else "P-000001"
     subtotal_tx = sum(p.total for p in pedidos_tx)
     costo_logistica = Decimal("15.00")
     total_tx = subtotal_tx + costo_logistica
@@ -1277,7 +1273,6 @@ def registro_vista(request):
                 telefono=form.cleaned_data.get('telefono', ''),
                 ubicacion=form.cleaned_data.get('ubicacion', ''),
                 nombre_finca=form.cleaned_data.get('nombre_finca', ''),
-                cuenta_bancaria=form.cleaned_data.get('cuenta_bancaria', '') if form.cleaned_data['rol'] == 'PRODUCTOR' else '',
             )
             login(request, usuario)
             messages.success(request, f"¡Bienvenido(a), {usuario.first_name}! Cuenta creada con contraseña encriptada.")
