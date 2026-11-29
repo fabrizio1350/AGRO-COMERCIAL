@@ -67,7 +67,7 @@
 
         <section class="info-bloque mb-5" id="creditos-fotos">
             <h2 class="h4 fw-bold mb-3">Créditos de las fotos</h2>
-            <p class="text-secondary small">Las fotos de los productos de ejemplo (Demo) son de Wikimedia Commons y tienen licencia libre. Gracias a sus autores:</p>
+            <p class="text-secondary small">Algunas fotos de la web (por ejemplo, las de las categorías) son de Wikimedia Commons y tienen licencia libre. Gracias a sus autores:</p>
             <ul class="small text-secondary creditos-fotos">
                 {% for c in creditos_fotos %}
                 <li><a href="{{ c.enlace }}" target="_blank" rel="noopener">{{ c.titulo }}</a>: {{ c.autor }} ({{ c.licencia }})</li>
