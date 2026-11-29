@@ -219,7 +219,7 @@ class PruebasLimites(TestCase):
     def test_registro_se_corta_tras_muchos_intentos(self):
         from django.test import override_settings
         with override_settings(LIMITES_ACTIVOS=True):
-            codigos = [self.client.post(reverse('registro'), {'username': f'bot{i}'}).status_code for i in range(7)]
+            codigos = [self.client.post(reverse('registro'), {'username': f'bot{i}'}, HTTP_X_REAL_IP='200.48.1.1').status_code for i in range(7)]
         self.assertEqual(codigos[:5], [200] * 5)
         self.assertEqual(codigos[5:], [429, 429])
 
