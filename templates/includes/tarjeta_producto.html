@@ -35,7 +35,6 @@ La frescura va siempre escrita con su ícono (Fresco, Normal, Con más días) y 
             <span class="chip-frescura {{ frescura }}"><i class="bi {% if frescura == 'fresco' %}bi-flower1{% elif frescura == 'normal' %}bi-clock{% else %}bi-hourglass-split{% endif %}" aria-hidden="true"></i>{{ prod.nombre_frescura }}</span>
             <span class="frescura-llegada">{{ prod.texto_frescura }}</span>
             {% if prod.productor.perfil.vendedor_verificado %}<span class="insignia-verificado chica" title="MercOfertas comprobó que esta persona atiende el puesto"><i class="bi bi-patch-check-fill" aria-hidden="true"></i>Verificado</span>{% endif %}
-            {% if prod.productor.perfil.es_demo %}<span class="texto-demo" title="Publicación de prueba con datos de ejemplo">Demo</span>{% endif %}
         </div>
         {% with limite=prod.fecha_limite %}{% if limite %}
         <div class="vigencia-publicacion nivel-{{ prod.nivel_tiempo_restante }}" title="Hasta cuándo se ve esta publicación">
