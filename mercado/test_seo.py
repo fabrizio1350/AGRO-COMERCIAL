@@ -34,3 +34,10 @@ class PruebasFavicon(TestCase):
         respuesta = self.client.get('/')
         self.assertContains(respuesta, 'href="/favicon.ico"')
         self.assertContains(respuesta, 'favicon-192.png')
+
+    def test_portada_tiene_datos_de_la_marca(self):
+        import json, re
+        html = self.client.get('/').content.decode()
+        bloque = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
+        datos = json.loads(bloque)
+        self.assertEqual(datos['@graph'][0]['name'], 'MercOfertas')
