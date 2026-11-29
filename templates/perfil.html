@@ -102,14 +102,12 @@
                                     <a href="{% url 'configurar_puesto' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>Editar ubicación, foto y formas de pago del puesto</a>
                                 </div>
                             </div>
-                            <div class="d-none">{{ form.cuenta_bancaria }}</div>
                         </div>
                     </div>
                     {% else %}
                     <div class="d-none">
                         {{ form.ruc_dni }}
                         {{ form.nombre_finca }}
-                        {{ form.cuenta_bancaria }}
                     </div>
                     {% endif %}
                 </div>
