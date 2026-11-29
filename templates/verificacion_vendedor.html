@@ -11,23 +11,18 @@
     </div>
 
     <ol class="pasos-verificacion" aria-label="Estado de tu verificación">
-        <li class="{% if perfil.estado_verificacion != 'SIN_ENVIAR' and perfil.estado_verificacion != 'RECHAZADO' or perfil.es_demo %}hecho{% else %}actual{% endif %}">
+        <li class="{% if perfil.estado_verificacion != 'SIN_ENVIAR' and perfil.estado_verificacion != 'RECHAZADO' %}hecho{% else %}actual{% endif %}">
             <span class="numero">1</span><span>Envías tus datos</span>
         </li>
-        <li class="{% if perfil.estado_verificacion == 'PENDIENTE' %}actual{% elif perfil.estado_verificacion == 'VERIFICADO' or perfil.es_demo %}hecho{% endif %}">
+        <li class="{% if perfil.estado_verificacion == 'PENDIENTE' %}actual{% elif perfil.estado_verificacion == 'VERIFICADO' %}hecho{% endif %}">
             <span class="numero">2</span><span>Una persona los revisa</span>
         </li>
-        <li class="{% if perfil.estado_verificacion == 'VERIFICADO' or perfil.es_demo %}hecho{% endif %}">
+        <li class="{% if perfil.estado_verificacion == 'VERIFICADO' %}hecho{% endif %}">
             <span class="numero">3</span><span>{% if verificacion_obligatoria %}Tus productos se publican{% else %}Recibes la insignia{% endif %}</span>
         </li>
     </ol>
 
-    {% if perfil.es_demo %}
-        <div class="estado-verificacion estado-ok">
-            <i class="bi bi-robot" aria-hidden="true"></i>
-            <div><strong>Cuenta de prueba.</strong> Las cuentas Demo no necesitan verificación y siempre se muestran con la etiqueta "Demo".</div>
-        </div>
-    {% elif perfil.estado_verificacion == 'VERIFICADO' %}
+    {% if perfil.estado_verificacion == 'VERIFICADO' %}
         <div class="estado-verificacion estado-ok">
             <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
             <div>
