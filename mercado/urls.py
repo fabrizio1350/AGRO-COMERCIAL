@@ -1,9 +1,11 @@
 from django.urls import path
 from django.views.generic import RedirectView
-from . import presencial, views
+from . import presencial, seo, views
 
 urlpatterns = [
     path('', presencial.inicio, name='inicio'),
+    path('robots.txt', seo.robots_txt, name='robots_txt'),
+    path('sitemap.xml', seo.sitemap_xml, name='sitemap_xml'),
     path('catalogo/', presencial.catalogo, name='catalogo'),
     path('ofertas/', presencial.catalogo, {'ofertas': True}, name='ventas_por_oferta'),
     path('oferta/<int:oferta_id>/responder/', views.responder_oferta, name='responder_oferta'),
