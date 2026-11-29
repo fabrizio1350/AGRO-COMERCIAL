@@ -40,6 +40,7 @@
             <div class="tab-content" id="tabsLoginRolContent">
                 <!-- PESTAÑA 1: COMPRADOR -->
                 <div class="tab-pane fade {% if modo_acceso != 'vendedor' %}show active{% endif %}" id="pane-comprador" role="tabpanel">
+                    {% if google_client_id %}<p class="small text-muted text-center mb-3">Al entrar con Google aceptas los <a href="{% url 'informacion' %}#terminos">términos</a> y la <a href="{% url 'informacion' %}#privacidad">política de privacidad</a>.</p>{% endif %}
                     {% if google_client_id %}<a href="{% url 'login_google' %}?rol=COMPRADOR" class="btn btn-light border w-100 py-2 mb-3 d-flex align-items-center justify-content-center gap-2 shadow-sm text-decoration-none">
                         <svg width="18" height="18" viewBox="0 0 48 48">
                             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -81,6 +82,7 @@
 
                 <!-- PESTAÑA 2: VENDEDOR -->
                 <div class="tab-pane fade {% if modo_acceso == 'vendedor' %}show active{% endif %}" id="pane-vendedor" role="tabpanel">
+                    {% if google_client_id %}<p class="small text-muted text-center mb-3">Al entrar con Google aceptas los <a href="{% url 'informacion' %}#terminos">términos</a> y la <a href="{% url 'informacion' %}#privacidad">política de privacidad</a>.</p>{% endif %}
                     {% if google_client_id %}<a href="{% url 'login_google' %}?rol=PRODUCTOR" class="btn btn-light border w-100 py-2 mb-3 d-flex align-items-center justify-content-center gap-2 shadow-sm text-decoration-none">
                         <svg width="18" height="18" viewBox="0 0 48 48">
                             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
