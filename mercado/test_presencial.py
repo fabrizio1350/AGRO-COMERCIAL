@@ -397,7 +397,7 @@ class PanelYListaTests(TestCase):
         })
         self.assertRedirects(respuesta, reverse('panel_productor'), fetch_redirect_response=False)
         puesto.refresh_from_db()
-        self.assertEqual(puesto.nombre, 'Puesto de vende')
+        self.assertEqual(puesto.nombre, 'Mi puesto')
         self.assertEqual(puesto.numero, '')
         self.assertContains(self.client.get(reverse('configurar_puesto')), 'avisoUbicacion')
 
