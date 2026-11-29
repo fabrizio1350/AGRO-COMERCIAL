@@ -19,6 +19,15 @@
     <meta name="theme-color" content="#167a3e">
     <meta name="google-site-verification" content="u6rarqaWektqKMZ899VTy4Vq6DyPdZtSJoBajAE7Ua4" />
     <meta name="description" content="MercOfertas: encuentra las mejores ofertas de los mercados de Arequipa, compara precios entre puestos y llega directo al puesto.">
+    <meta property="og:site_name" content="MercOfertas">
+    {% if request.path == '/' %}
+    <script type="application/ld+json">
+    {"@context": "https://schema.org", "@graph": [
+      {"@type": "WebSite", "name": "MercOfertas", "alternateName": ["Merc Ofertas", "MercOfertas Arequipa"], "url": "{{ request.scheme }}://{{ request.get_host }}/"},
+      {"@type": "Organization", "name": "MercOfertas", "url": "{{ request.scheme }}://{{ request.get_host }}/", "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'imagenes/favicon-192.png' %}", "areaServed": "Arequipa, Perú"}
+    ]}
+    </script>
+    {% endif %}
     {% block extra_css %}{% endblock %}
 </head>
 <body>
