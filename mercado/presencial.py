@@ -32,7 +32,7 @@ from .models import (
 )
 from . import mercadopago
 from .forms import ResenaForm
-from .seguridad import renombrar_imagen, tipo_de_imagen
+from .seguridad import limitar, renombrar_imagen, tipo_de_imagen
 from .views import obtener_o_crear_perfil, ofertas_destacadas, con_precio_vigente
 
 registro_pagos = logging.getLogger('mercado.pagos')
@@ -383,6 +383,7 @@ def ficha(request, producto_id):
 
 @login_required
 @require_POST
+@limitar('opinion', 15, 60 * 60, por='usuario')
 def opinar(request, producto_id):
     """Guarda la calificacion de un producto. Cada persona tiene una sola opinion por producto y la puede cambiar."""
     producto = get_object_or_404(Producto, pk=producto_id)
