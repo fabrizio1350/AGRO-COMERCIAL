@@ -4,12 +4,10 @@ import urllib.request
 import urllib.parse
 import urllib.error
 import uuid
-from collections import Counter
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from django.conf import settings
 from django.utils import timezone
-from django.core.mail import send_mail
 from django.core import signing
 from django.db import transaction
 from django.http import JsonResponse, HttpResponseForbidden, FileResponse, Http404
@@ -20,12 +18,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.html import escape
-from django.core.paginator import Paginator
 from django.db.models import Q, F, Case, When, Count, Avg, DecimalField, ExpressionWrapper
 from .models import (
     PerfilUsuario,
-    Categoria,
     Producto,
     OfertaNegociacion,
     ItemCarrito,
@@ -33,251 +28,22 @@ from .models import (
     VentaPuesto,
     Puesto,
     ResenaProducto,
-    PagoComision,
-    FotoProducto,
     Favorito,
     Conversacion,
     Mensaje,
     Notificacion,
     VerificacionVendedor,
-    CATEGORIAS_AGRICOLAS,
-    LUGARES_AREQUIPA,
     LUGAR_POR_DEFECTO,
-    OPCIONES_LUGARES,
 )
 from .forms import (
     RegistroUsuarioForm,
-    ProductoForm,
     OfertaNegociacionForm,
-    PasarelaPagoForm,
-    ResenaForm,
     PerfilForm,
     VerificacionVendedorForm,
 )
-from .seguridad import login_bloqueado, renombrar_imagen, tipo_de_imagen
+from .seguridad import login_bloqueado
 
 
-def asegurar_datos_iniciales():
-    """Crea datos de prueba iniciales si la base de datos esta vacia."""
-    if not settings.DATOS_DEMO_AUTOMATICOS or Producto.objects.exists():
-        return
-
-    for nombre_cat, descripcion_cat in CATEGORIAS_AGRICOLAS:
-        Categoria.objects.get_or_create(nombre=nombre_cat, defaults={"descripcion": descripcion_cat})
-    cat_tuberculos = Categoria.objects.get(nombre="Tubérculos y Raíces")
-    cat_hortalizas = Categoria.objects.get(nombre="Hortalizas y Verduras")
-    cat_frutas = Categoria.objects.get(nombre="Frutas de Estación")
-    cat_granos = Categoria.objects.get(nombre="Granos y Cereales")
-
-    productor1, creado1 = User.objects.get_or_create(
-        username="productor_mantaro",
-        defaults={
-            "first_name": "Mateo",
-            "last_name": "Huamán",
-            "email": "mateo.agromantaro@gmail.com",
-        }
-    )
-    if creado1:
-        productor1.set_password("agro12345")
-        productor1.save()
-        PerfilUsuario.objects.create(
-            usuario=productor1,
-            rol="PRODUCTOR",
-            ruc_dni="10445566771",
-            telefono="964112233",
-            ubicacion="Chiguata, Arequipa",
-            nombre_finca="Asociación Agrícola Valle de Chiguata",
-            es_demo=True,
-            cuenta_bancaria="BCP Soles: 355-98765432-0-11"
-        )
-    else:
-        p1 = PerfilUsuario.objects.filter(usuario=productor1).first()
-        if p1 and not p1.cuenta_bancaria:
-            p1.cuenta_bancaria = "BCP Soles: 355-98765432-0-11"
-            p1.save()
-
-    productor2, creado2 = User.objects.get_or_create(
-        username="productor_huaral",
-        defaults={
-            "first_name": "Elena",
-            "last_name": "Rojas",
-            "email": "elena.fundo@gmail.com",
-        }
-    )
-    if creado2:
-        productor2.set_password("agro12345")
-        productor2.save()
-        PerfilUsuario.objects.create(
-            usuario=productor2,
-            rol="PRODUCTOR",
-            ruc_dni="20556677889",
-            telefono="945887766",
-            ubicacion="Majes (Caylloma), Arequipa",
-            nombre_finca="Fundo Santa Elena",
-            es_demo=True,
-            cuenta_bancaria="BBVA Soles: 0011-0234-0200112233"
-        )
-    else:
-        p2 = PerfilUsuario.objects.filter(usuario=productor2).first()
-        if p2 and not p2.cuenta_bancaria:
-            p2.cuenta_bancaria = "BBVA Soles: 0011-0234-0200112233"
-            p2.save()
-
-    comprador_demo, creado3 = User.objects.get_or_create(
-        username="comprador_lima",
-        defaults={
-            "first_name": "Carlos",
-            "last_name": "Mendoza",
-            "email": "carlos.comprador@gmail.com",
-        }
-    )
-    if creado3:
-        comprador_demo.set_password("agro12345")
-        comprador_demo.save()
-        PerfilUsuario.objects.create(
-            usuario=comprador_demo,
-            rol="COMPRADOR",
-            ruc_dni="20601122334",
-            telefono="999445566",
-            ubicacion="Cerro Colorado, Arequipa",
-            nombre_finca="Distribuidora Mayorista Mendoza SAC",
-            es_demo=True,
-        )
-
-    hoy = date.today()
-    productos_demo = [
-        {
-            "productor": productor1,
-            "categoria": cat_tuberculos,
-            "nombre": "Papa Amarilla Tumbay Seleccionada",
-            "variedad": "Amarilla Tumbay",
-            "tipo_cultivo": "TRADICIONAL",
-            "fecha_cosecha": hoy - timedelta(days=2),
-            "calidad": "PRIMERA",
-            "descripcion": "Papa amarilla de primera calidad, cosecha reciente libre de químicos agresivos. Ideal para mercados minoristas, pollerías y restaurantes. Empacada en mallas ventiladas.",
-            "precio": Decimal("3.80"),
-            "en_oferta": True,
-            "precio_oferta": Decimal("3.20"),
-            "acepta_ofertas": True,
-            "unidad": "KG",
-            "stock": 450,
-            "minimo_compra": 10,
-            "origen": "Chiguata, Arequipa",
-        },
-        {
-            "productor": productor1,
-            "categoria": cat_granos,
-            "nombre": "Quinua Blanca Orgánica de Altura",
-            "variedad": "Blanca Seleccionada",
-            "tipo_cultivo": "ORGANICO",
-            "fecha_cosecha": hoy - timedelta(days=5),
-            "calidad": "PRIMERA",
-            "descripcion": "Grano seleccionado, limpio y secado de forma natural a más de 3,400 msnm. Alto valor nutritivo, listo para envasado o distribución directa.",
-            "precio": Decimal("9.50"),
-            "en_oferta": False,
-            "precio_oferta": None,
-            "acepta_ofertas": True,
-            "unidad": "KG",
-            "stock": 200,
-            "minimo_compra": 5,
-            "origen": "Chivay (Caylloma), Arequipa",
-        },
-        {
-            "productor": productor1,
-            "categoria": cat_hortalizas,
-            "nombre": "Zanahoria Fresca de Sierra (Saco 50 kg)",
-            "variedad": "Lavada en saco",
-            "tipo_cultivo": "TRADICIONAL",
-            "fecha_cosecha": hoy - timedelta(days=1),
-            "calidad": "ESTANDAR",
-            "descripcion": "Saco de 50 kg de zanahoria fresca recién lavada y clasificada. Excelente resistencia para transporte interprovincial.",
-            "precio": Decimal("65.00"),
-            "en_oferta": True,
-            "precio_oferta": Decimal("54.00"),
-            "acepta_ofertas": True,
-            "unidad": "SACO",
-            "stock": 35,
-            "minimo_compra": 1,
-            "origen": "Characato, Arequipa",
-        },
-        {
-            "productor": productor2,
-            "categoria": cat_frutas,
-            "nombre": "Mandarina Satsuma sin Pepa",
-            "variedad": "Sin pepa dulce",
-            "tipo_cultivo": "INVERNADERO",
-            "fecha_cosecha": hoy - timedelta(days=3),
-            "calidad": "PRIMERA",
-            "descripcion": "Caja de 20 kg de mandarina dulce de exportación, cosechada esta semana en el Valle de Tambo con riego tecnificado.",
-            "precio": Decimal("48.00"),
-            "en_oferta": True,
-            "precio_oferta": Decimal("39.90"),
-            "acepta_ofertas": True,
-            "unidad": "CAJA",
-            "stock": 60,
-            "minimo_compra": 2,
-            "origen": "Valle de Tambo (Islay), Arequipa",
-        },
-        {
-            "productor": productor2,
-            "categoria": cat_frutas,
-            "nombre": "Palta Hass de Exportación",
-            "variedad": "Hass Firme",
-            "tipo_cultivo": "ORGANICO",
-            "fecha_cosecha": hoy - timedelta(days=2),
-            "calidad": "PRIMERA",
-            "descripcion": "Palta Hass con materia seca óptima, piel rugosa y excelente conservación para transporte nacional o mayorista.",
-            "precio": Decimal("6.20"),
-            "en_oferta": False,
-            "precio_oferta": None,
-            "acepta_ofertas": True,
-            "unidad": "KG",
-            "stock": 300,
-            "minimo_compra": 15,
-            "origen": "Majes (Caylloma), Arequipa",
-        },
-        {
-            "productor": productor2,
-            "categoria": cat_hortalizas,
-            "nombre": "Tomate Río Grande Seleccionado",
-            "variedad": "En caja de 20 kg",
-            "tipo_cultivo": "INVERNADERO",
-            "fecha_cosecha": hoy,
-            "calidad": "ESTANDAR",
-            "descripcion": "Caja de 20 kg de tomate firme, maduración uniforme pintón-rojo para distribución directa a mercados y supermercados.",
-            "precio": Decimal("42.00"),
-            "en_oferta": True,
-            "precio_oferta": Decimal("35.00"),
-            "acepta_ofertas": True,
-            "unidad": "CAJA",
-            "stock": 40,
-            "minimo_compra": 1,
-            "origen": "La Joya, Arequipa",
-        },
-    ]
-
-    productos_creados = []
-    for datos in productos_demo:
-        if datos.get("en_oferta"):
-            datos.setdefault("tipo_oferta", "PREMIUM")
-        prod = Producto.objects.create(**datos)
-        productos_creados.append(prod)
-
-    if productos_creados:
-        ResenaProducto.objects.create(
-            producto=productos_creados[0],
-            autor=comprador_demo,
-            calificacion=5,
-            comentario="Excelente lote de papa amarilla, llegó puntual y muy bien seleccionada sin tierra."
-        )
-        OfertaNegociacion.objects.create(
-            producto=productos_creados[0],
-            comprador=comprador_demo,
-            cantidad=50,
-            precio_unitario_ofrecido=Decimal("2.90"),
-            mensaje="Hola Mateo, te compro 50 kg inmediatos si me dejas a S/ 2.90 el kilo.",
-            estado="PENDIENTE"
-        )
 
 
 def ofertas_destacadas(limite=10):
@@ -303,12 +69,6 @@ def con_precio_vigente(productos):
     ))
 
 
-def leer_decimal(texto):
-    try:
-        valor = Decimal(texto)
-        return valor if valor >= 0 else None
-    except Exception:
-        return None
 
 
 def obtener_o_crear_perfil(usuario):
@@ -325,318 +85,12 @@ def asegurar_rol_vendedor(perfil):
     return perfil
 
 
-def organico_permitido(perfil, form):
-    """Solo puede marcar 'Orgánico' quien tiene certificado revisado (Ley 29196 / SENASA)."""
-    if form.cleaned_data.get('tipo_cultivo') != 'ORGANICO':
-        return True
-    return perfil.organico_verificado or perfil.es_demo
 
 
-def procesar_cobro_culqi(total_soles, correo_gmail, culqi_token):
-    """
-    Procesa el cobro en Soles (PEN) usando la API de Culqi (https://api.culqi.com/v2/charges)
-    vinculado al correo Gmail del comprador. Si aún no se colocó CULQI_SECRET_KEY en .env,
-    ejecuta la simulación de prueba de Culqi para no interrumpir la demostración.
-    """
-    monto_centimos = int(Decimal(str(total_soles)) * 100)
-    secret_key = getattr(settings, 'CULQI_SECRET_KEY', '').strip()
-
-    if secret_key and not secret_key.startswith('sk_test_'):
-        return False, None, "El cobro con tarjeta solo admite el entorno de pruebas."
-    if secret_key:
-        if not culqi_token.startswith('tkn_'):
-            return False, None, "No se recibió la tarjeta. Vuelve a ingresar los datos de pago."
-        url = "https://api.culqi.com/v2/charges"
-        payload = json.dumps({
-            "amount": monto_centimos,
-            "currency_code": "PEN",
-            "email": correo_gmail,
-            "source_id": culqi_token,
-            "description": "Compra de productos agricolas en MercOfertas"
-        }).encode('utf-8')
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {secret_key}",
-            },
-            method="POST"
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                datos_resp = json.loads(resp.read().decode('utf-8'))
-                charge_id = datos_resp.get('id')
-                if not isinstance(charge_id, str) or not charge_id.startswith('chr_') or len(charge_id) > 40:
-                    return False, None, "Culqi no confirmó el cargo de prueba."
-                return True, charge_id, "Cargo de prueba procesado en Culqi"
-        except urllib.error.HTTPError as e:
-            try:
-                err_body = json.loads(e.read().decode('utf-8'))
-                msg_err = err_body.get('user_message') or err_body.get('merchant_message') or "Tarjeta rechazada por Culqi."
-            except Exception:
-                msg_err = "No se pudo completar el cargo en Culqi."
-            return False, None, msg_err
-        except (OSError, ValueError, AttributeError):
-            return False, None, "No se pudo confirmar la respuesta de Culqi."
-
-    # Sin clave secreta la plataforma esta en version de prueba: el pago es simulado y no se cobra nada
-    codigo_culqi = f"SIMULADO-{uuid.uuid4().hex[:6].upper()}"
-    return True, codigo_culqi, "Pago simulado (versión de prueba, no se cobró dinero real)"
 
 
-def enviar_comprobante_gmail(usuario, correo_destino, codigo_tx, lista_pedidos, total_pagar, metodo_pago):
-    """
-    Envía por correo la constancia del pedido (no es boleta: la boleta la entrega el vendedor).
-    Usa smtplib directo con las credenciales de .env para que funcione al instante.
-    """
-    import smtplib
-    from email.mime.text import MIMEText
-    from email.mime.multipart import MIMEMultipart
-
-    if not correo_destino:
-        return False
-
-    try:
-        primer_ped = lista_pedidos[0] if lista_pedidos else None
-        num_correlativo = f"{primer_ped.id:06d}" if primer_ped else "000001"
-        serie_boleta = f"P-{num_correlativo}"
-        fecha_emision = timezone.localtime(primer_ped.fecha_pedido).strftime("%d/%m/%Y %H:%M") if primer_ped else timezone.now().strftime("%d/%m/%Y %H:%M")
-        nombre_cliente = f"{usuario.first_name} {usuario.last_name}".strip() or usuario.username
-        direccion_cliente = f"{primer_ped.direccion_entrega} - {primer_ped.ciudad_destino}" if primer_ped else "Perú"
-        telefono_cliente = primer_ped.telefono_contacto if primer_ped else "-"
-        subtotal_productos = sum(p.total for p in lista_pedidos)
-    except Exception:
-        serie_boleta = "P-000001"
-        fecha_emision = "26/10/2026"
-        nombre_cliente = usuario.username
-        direccion_cliente = "Perú"
-        telefono_cliente = "-"
-        subtotal_productos = total_pagar
-
-    lineas_productos = "\n".join(
-        [
-            f"  - [P-{p.producto.id:03d}] {p.cantidad} {p.producto.nombre_unidad_stock().upper()} | "
-            f"{p.producto.nombre} (P. Unit: S/ {p.precio_unitario}) -> S/ {p.total}"
-            for p in lista_pedidos
-        ]
-    )
-
-    filas_html = "".join(
-        [
-            f"<tr>"
-            f"<td style='padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px;color:#555;'>AGR-{p.producto.id:03d}</td>"
-            f"<td style='padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px;text-align:center;'>{p.cantidad}</td>"
-            f"<td style='padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px;text-align:center;'>{p.producto.nombre_unidad_stock().upper()}</td>"
-            f"<td style='padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px;'>"
-            f"<strong>{escape(p.producto.nombre)}</strong><br>"
-            f"<span style='color:#666;font-size:11px;'>Origen: {escape(p.producto.origen)} | Productor: {escape(p.producto.productor.first_name or p.producto.productor.username)}</span>"
-            f"</td>"
-            f"<td style='padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px;text-align:right;'>S/ {p.precio_unitario}</td>"
-            f"<td style='padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px;text-align:right;font-weight:bold;'>S/ {p.total}</td>"
-            f"</tr>"
-            for p in lista_pedidos
-        ]
-    )
-
-    asunto = f"Constancia de pedido {serie_boleta} ({codigo_tx}) - MercOfertas"
-    cuerpo_texto = (
-        f"MercOfertas - Ofertas de los mercados de Arequipa\n"
-        f"CONSTANCIA DE PEDIDO: {serie_boleta} (no es comprobante de pago)\n"
-        f"====================================================\n"
-        f"Fecha de Emisión   : {fecha_emision}\n"
-        f"Código de Operación: {codigo_tx}\n"
-        f"Cliente            : {nombre_cliente}\n"
-        f"Correo Electrónico : {correo_destino}\n"
-        f"Dirección Entrega  : {direccion_cliente}\n"
-        f"Modalidad de Pago  : {metodo_pago}\n"
-        f"Moneda             : SOLES (PEN)\n"
-        f"====================================================\n"
-        f"DETALLE DE LA COMPRA:\n"
-        f"{lineas_productos}\n"
-        f"  - [SERV-LOG] 1 SERV | Despacho y Guía de Remisión -> S/ 15.00\n"
-        f"----------------------------------------------------\n"
-        f"SUBTOTAL PRODUCTOS              : S/ {subtotal_productos}\n"
-        f"SERVICIO DE DESPACHO Y ACOPIO   : S/ 15.00\n"
-        f"IMPORTE TOTAL                   : S/ {total_pagar}\n"
-        f"ESTADO DE PAGO                  : {primer_ped.get_estado_pago_display() if primer_ped else '-'}\n"
-        f"====================================================\n"
-        f"Esta constancia no es boleta ni factura. El comprobante de pago lo entrega el vendedor.\n"
-        f"Gracias por su preferencia en MercOfertas."
-    )
-
-    estado_pago = primer_ped.get_estado_pago_display() if primer_ped else 'Pendiente de verificación'
-    cuerpo_html = f"""
-    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 680px; margin: 0 auto; border: 1px solid #cfd6cf; background-color: #ffffff; color: #222222;">
-        <!-- Cabecera de la constancia -->
-        <table style="width: 100%; border-collapse: collapse; padding: 20px; border-bottom: 2px solid #264a32;">
-            <tr>
-                <td style="padding: 20px; vertical-align: top; width: 60%;">
-                    <div style="font-size: 18px; font-weight: bold; color: #264a32; letter-spacing: 0.5px;">MercOfertas</div>
-                    <div style="font-size: 12px; color: #555; margin-top: 4px;">Ofertas de los mercados de Arequipa</div>
-                </td>
-                <td style="padding: 20px; vertical-align: top; width: 40%; text-align: center;">
-                    <div style="border: 2px solid #264a32; border-radius: 4px; padding: 10px 8px; background-color: #f8fbf8;">
-                        <div style="font-size: 12px; font-weight: bold; color: #222;">NO ES COMPROBANTE DE PAGO</div>
-                        <div style="font-size: 13px; font-weight: bold; color: #ffffff; background-color: #264a32; margin: 6px -8px; padding: 4px 0;">
-                            CONSTANCIA DE PEDIDO
-                        </div>
-                        <div style="font-size: 14px; font-weight: bold; color: #264a32;">N° {serie_boleta}</div>
-                    </div>
-                </td>
-            </tr>
-        </table>
-
-        <!-- Datos del Cliente y de la Operacion -->
-        <div style="padding: 16px 20px;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 12px; background-color: #fafafa; border: 1px solid #e2e5e2;">
-                <tr>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea; width: 22%; color: #555;"><strong>SEÑOR(ES):</strong></td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea; width: 33%;">{escape(nombre_cliente)}</td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea; width: 20%; color: #555;"><strong>FECHA EMISIÓN:</strong></td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea; width: 25%;">{fecha_emision}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea; color: #555;"><strong>CORREO CLIENTE:</strong></td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea;">{escape(correo_destino)}</td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea; color: #555;"><strong>CÓD. OPERACIÓN:</strong></td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea;"><strong>{escape(codigo_tx)}</strong></td>
-                </tr>
-                <tr>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea; color: #555;"><strong>DIRECCIÓN ENTREGA:</strong></td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea;">{escape(direccion_cliente)}</td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea; color: #555;"><strong>MONEDA:</strong></td>
-                    <td style="padding: 7px 12px; border-bottom: 1px solid #eaeaea;">SOLES (PEN)</td>
-                </tr>
-                <tr>
-                    <td style="padding: 7px 12px; color: #555;"><strong>MEDIO DE PAGO:</strong></td>
-                    <td style="padding: 7px 12px;">{metodo_pago}</td>
-                    <td style="padding: 7px 12px; color: #555;"><strong>TELÉFONO:</strong></td>
-                    <td style="padding: 7px 12px;">{escape(telefono_cliente)}</td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- Tabla de Items -->
-        <div style="padding: 0 20px 16px 20px;">
-            <table style="width: 100%; border-collapse: collapse; border: 1px solid #d5dbd5;">
-                <thead>
-                    <tr style="background-color: #264a32; color: #ffffff; font-size: 11px; text-transform: uppercase;">
-                        <th style="padding: 8px 10px; text-align: left;">Código</th>
-                        <th style="padding: 8px 10px; text-align: center;">Cant.</th>
-                        <th style="padding: 8px 10px; text-align: center;">Unid.</th>
-                        <th style="padding: 8px 10px; text-align: left;">Descripción del Producto</th>
-                        <th style="padding: 8px 10px; text-align: right;">P. Unit.</th>
-                        <th style="padding: 8px 10px; text-align: right;">Importe</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {filas_html}
-                    <tr>
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #e0e0e0; font-size: 12px; color: #555;">SERV-LOG</td>
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #e0e0e0; font-size: 12px; text-align: center;">1</td>
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #e0e0e0; font-size: 12px; text-align: center;">SERV</td>
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #e0e0e0; font-size: 12px;">
-                            <strong>Servicio de Despacho, Acopio y Guía de Remisión Agrícola</strong>
-                        </td>
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #e0e0e0; font-size: 12px; text-align: right;">S/ 15.00</td>
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #e0e0e0; font-size: 12px; text-align: right; font-weight: bold;">S/ 15.00</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Totales -->
-        <div style="padding: 0 20px 20px 20px;">
-            <table style="width: 100%; border-collapse: collapse;">
-                <tr>
-                    <td style="width: 55%; vertical-align: top; padding-right: 15px; font-size: 11px; color: #666;">
-                        <div style="border: 1px dashed #c5cec5; padding: 10px; background-color: #fbfcfb;">
-                            <strong>OBSERVACIONES:</strong><br>
-                            • Esta constancia no es boleta ni factura: el comprobante de pago lo entrega el vendedor.<br>
-                            • Estado de pago: <strong>{estado_pago}</strong> · Referencia: <strong>{escape(codigo_tx)}</strong>
-                        </div>
-                    </td>
-                    <td style="width: 45%; vertical-align: top;">
-                        <table style="width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid #d5dbd5;">
-                            <tr>
-                                <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; color: #555;">SUBTOTAL (S/):</td>
-                                <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; font-weight: bold;">S/ {subtotal_productos}</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; color: #555;">DESPACHO Y GUÍA (S/):</td>
-                                <td style="padding: 6px 10px; border-bottom: 1px solid #eaeaea; text-align: right; font-weight: bold;">S/ 15.00</td>
-                            </tr>
-                            <tr style="background-color: #264a32; color: #ffffff; font-size: 14px;">
-                                <td style="padding: 8px 10px; text-align: right; font-weight: bold;">IMPORTE TOTAL:</td>
-                                <td style="padding: 8px 10px; text-align: right; font-weight: bold;">S/ {total_pagar}</td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-            </table>
-        </div>
-    </div>
-    """
-
-    remitente_gmail = settings.EMAIL_HOST_USER.strip()
-    clave_app_gmail = settings.EMAIL_HOST_PASSWORD.strip().replace(' ', '')
-
-    if remitente_gmail and clave_app_gmail:
-        try:
-            msg = MIMEMultipart('alternative')
-            msg['Subject'] = asunto
-            msg['From'] = f"MercOfertas <{remitente_gmail}>"
-            msg['To'] = correo_destino
-            msg.attach(MIMEText(cuerpo_texto, 'plain', 'utf-8'))
-            msg.attach(MIMEText(cuerpo_html, 'html', 'utf-8'))
-
-            try:
-                with smtplib.SMTP('smtp.gmail.com', 587, timeout=7) as server:
-                    server.starttls()
-                    server.login(remitente_gmail, clave_app_gmail)
-                    server.sendmail(remitente_gmail, [correo_destino], msg.as_string())
-                return True
-            except Exception:
-                with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=7) as server_ssl:
-                    server_ssl.login(remitente_gmail, clave_app_gmail)
-                    server_ssl.sendmail(remitente_gmail, [correo_destino], msg.as_string())
-                return True
-        except Exception as e:
-            print(f"Error SMTP Gmail: {e}")
-            return False
-    return False
 
 
-def inicio(request):
-    """Portada publica: hero, categorias, ofertas, productos, como funciona y productores."""
-    asegurar_datos_iniciales()
-    publicados = Producto.objects.publicados()
-    ofertas = ofertas_destacadas()
-    productores = (
-        PerfilUsuario.objects.filter(rol='PRODUCTOR')
-        .select_related('usuario')
-        .annotate(total_publicados=Count(
-            'usuario__productos',
-            filter=Q(usuario__productos__in=publicados),
-        ))
-        .filter(total_publicados__gt=0)
-        .order_by('-total_publicados')[:6]
-    )
-
-    contexto = {
-        'categorias': Categoria.objects.order_by('nombre'),
-        'productos_destacados': publicados.select_related('categoria', 'productor')[:8],
-        'ofertas_carrusel': ofertas,
-        'mejor_oferta': ofertas[0] if ofertas else None,
-        'productores_destacados': productores,
-        # Cifras reales sacadas de la base de datos
-        'total_productos': publicados.count(),
-        'total_ofertas': Producto.objects.ofertas_activas().count(),
-        'total_productores': PerfilUsuario.objects.filter(rol='PRODUCTOR').count(),
-        'total_distritos': publicados.values('origen').distinct().count(),
-    }
-    return render(request, 'inicio.html', contexto)
 
 
 def informacion(request):
@@ -649,257 +103,10 @@ def informacion(request):
     })
 
 
-def catalogo(request):
-    """Marketplace Agricola completo con buscador, filtros combinados, ordenamiento y paginas."""
-    asegurar_datos_iniciales()
-    productos = con_precio_vigente(Producto.objects.publicados().select_related('categoria', 'productor'))
-    categorias = Categoria.objects.all()
-
-    busqueda = request.GET.get('q', '').strip()
-    categoria_id = request.GET.get('categoria', '').strip()
-    productor_id = request.GET.get('productor', '').strip()
-    unidad = request.GET.get('unidad', '').strip()
-    tipo_cultivo = request.GET.get('cultivo', '').strip()
-    ubicacion = request.GET.get('ubicacion', '').strip()
-    solo_ofertas = request.GET.get('ofertas', '').strip()
-    precio_min = request.GET.get('precio_min', '').strip()
-    precio_max = request.GET.get('precio_max', '').strip()
-    cantidad_min = request.GET.get('cantidad_min', '').strip()
-    orden = request.GET.get('orden', 'recientes').strip()
-
-    if busqueda:
-        productos = productos.filter(
-            Q(nombre__icontains=busqueda) |
-            Q(descripcion__icontains=busqueda) |
-            Q(origen__icontains=busqueda) |
-            Q(variedad__icontains=busqueda)
-        )
-    if categoria_id.isdigit():
-        productos = productos.filter(categoria_id=int(categoria_id))
-    if productor_id.isdigit():
-        productos = productos.filter(productor_id=int(productor_id))
-    if unidad:
-        productos = productos.filter(unidad=unidad)
-    if tipo_cultivo:
-        productos = productos.filter(tipo_cultivo=tipo_cultivo)
-    if ubicacion in LUGARES_AREQUIPA:
-        productos = productos.filter(origen=ubicacion)
-    if solo_ofertas == '1':
-        productos = productos.filter(id__in=Producto.objects.ofertas_activas().values('id'))
-    valor_min = leer_decimal(precio_min)
-    if valor_min is not None:
-        productos = productos.filter(precio_vigente__gte=valor_min)
-    valor_max = leer_decimal(precio_max)
-    if valor_max is not None:
-        productos = productos.filter(precio_vigente__lte=valor_max)
-    if cantidad_min.isdigit():
-        productos = productos.filter(stock__gte=int(cantidad_min))
-
-    if orden == 'precio_asc':
-        productos = productos.order_by('precio_vigente')
-    elif orden == 'precio_desc':
-        productos = productos.order_by('-precio_vigente')
-    elif orden == 'stock':
-        productos = productos.order_by('-stock')
-    elif orden == 'vence':
-        productos = productos.order_by('fecha_vencimiento')
-    else:
-        orden = 'recientes'
-        productos = productos.order_by('-fecha_publicacion')
-
-    pagina = Paginator(productos, 12).get_page(request.GET.get('pagina'))
-    # Para que los links de pagina conserven los filtros
-    parametros = request.GET.copy()
-    parametros.pop('pagina', None)
-
-    contexto = {
-        'productos': pagina,
-        'pagina': pagina,
-        'parametros_filtro': parametros.urlencode(),
-        'total_resultados': pagina.paginator.count,
-        'ofertas_carrusel': ofertas_destacadas(),
-        'categorias': categorias,
-        'unidades': Producto.UNIDADES,
-        'tipos_cultivo': Producto.TIPOS_CULTIVO,
-        'lugares': OPCIONES_LUGARES,
-        'busqueda': busqueda,
-        'categoria_seleccionada': categoria_id,
-        'productor_seleccionado': productor_id,
-        'unidad_seleccionada': unidad,
-        'cultivo_seleccionado': tipo_cultivo,
-        'ubicacion_seleccionada': ubicacion,
-        'solo_ofertas': solo_ofertas,
-        'precio_min': precio_min,
-        'precio_max': precio_max,
-        'cantidad_min': cantidad_min,
-        'orden_seleccionado': orden,
-    }
-    return render(request, 'catalogo.html', contexto)
 
 
-def ventas_por_oferta(request):
-    """Pagina de ofertas: carrusel destacado, ofertas vigentes con filtros y propuestas de precio."""
-    asegurar_datos_iniciales()
-    busqueda = request.GET.get('q', '').strip()
-    categoria_id = request.GET.get('categoria', '').strip()
-    ubicacion = request.GET.get('ubicacion', '').strip()
-    unidad = request.GET.get('unidad', '').strip()
-    precio_min = request.GET.get('precio_min', '').strip()
-    precio_max = request.GET.get('precio_max', '').strip()
-    descuento_min = request.GET.get('descuento_min', '').strip()
-    cantidad_min = request.GET.get('cantidad_min', '').strip()
-    orden = request.GET.get('orden', 'descuento').strip()
-    categorias = Categoria.objects.all()
-
-    productos_remate = Producto.objects.ofertas_activas().select_related('categoria', 'productor').annotate(
-        descuento_calc=ExpressionWrapper(
-            (F('precio') - F('precio_oferta')) * 100 / F('precio'),
-            output_field=DecimalField(max_digits=8, decimal_places=2),
-        )
-    )
-    productos_negociables = Producto.objects.publicados().filter(acepta_ofertas=True).select_related('categoria')
-
-    if busqueda:
-        filtro_q = Q(nombre__icontains=busqueda) | Q(origen__icontains=busqueda) | Q(descripcion__icontains=busqueda)
-        productos_remate = productos_remate.filter(filtro_q)
-        productos_negociables = productos_negociables.filter(filtro_q)
-    if categoria_id.isdigit():
-        productos_remate = productos_remate.filter(categoria_id=int(categoria_id))
-        productos_negociables = productos_negociables.filter(categoria_id=int(categoria_id))
-    if ubicacion in LUGARES_AREQUIPA:
-        productos_remate = productos_remate.filter(origen=ubicacion)
-        productos_negociables = productos_negociables.filter(origen=ubicacion)
-    if unidad:
-        productos_remate = productos_remate.filter(unidad=unidad)
-        productos_negociables = productos_negociables.filter(unidad=unidad)
-    valor_min = leer_decimal(precio_min)
-    if valor_min is not None:
-        productos_remate = productos_remate.filter(precio_oferta__gte=valor_min)
-    valor_max = leer_decimal(precio_max)
-    if valor_max is not None:
-        productos_remate = productos_remate.filter(precio_oferta__lte=valor_max)
-    if descuento_min.isdigit():
-        productos_remate = productos_remate.filter(descuento_calc__gte=int(descuento_min))
-    if cantidad_min.isdigit():
-        productos_remate = productos_remate.filter(stock__gte=int(cantidad_min))
-        productos_negociables = productos_negociables.filter(stock__gte=int(cantidad_min))
-
-    if orden == 'precio_asc':
-        productos_remate = productos_remate.order_by('precio_oferta')
-    elif orden == 'precio_desc':
-        productos_remate = productos_remate.order_by('-precio_oferta')
-    elif orden == 'vence':
-        productos_remate = productos_remate.order_by(F('oferta_fin').asc(nulls_last=True), 'fecha_vencimiento')
-    elif orden == 'recientes':
-        productos_remate = productos_remate.order_by('-oferta_inicio', '-fecha_publicacion')
-    else:
-        orden = 'descuento'
-        productos_remate = productos_remate.order_by('-descuento_calc')
-
-    hay_filtros = any([busqueda, categoria_id, ubicacion, unidad, precio_min, precio_max, descuento_min, cantidad_min])
-    limite_24h = timezone.now() + timedelta(hours=24)
-    ultimas_horas = Producto.objects.ofertas_activas().filter(
-        Q(oferta_fin__lte=limite_24h) | Q(fecha_vencimiento__lte=limite_24h)
-    ).order_by('oferta_fin')[:10]
-
-    mis_ofertas_enviadas = []
-    ofertas_recibidas_vendedor = []
-    if request.user.is_authenticated:
-        mis_ofertas_enviadas = OfertaNegociacion.objects.filter(comprador=request.user).select_related('producto', 'producto__productor')
-        ofertas_recibidas_vendedor = OfertaNegociacion.objects.filter(producto__productor=request.user).select_related('producto', 'comprador')
-
-    contexto = {
-        'productos_remate': productos_remate,
-        'productos_negociables': productos_negociables,
-        'mis_ofertas_enviadas': mis_ofertas_enviadas,
-        'ofertas_recibidas_vendedor': ofertas_recibidas_vendedor,
-        'categorias': categorias,
-        'ofertas_carrusel': ofertas_destacadas(),
-        'unidades': Producto.UNIDADES,
-        'lugares': OPCIONES_LUGARES,
-        'busqueda': busqueda,
-        'categoria_id': categoria_id,
-        'ubicacion_seleccionada': ubicacion,
-        'unidad_seleccionada': unidad,
-        'precio_min': precio_min,
-        'precio_max': precio_max,
-        'descuento_min': descuento_min,
-        'cantidad_min': cantidad_min,
-        'orden_seleccionado': orden,
-        'hay_filtros': hay_filtros,
-        'ultimas_horas': ultimas_horas,
-    }
-    return render(request, 'ofertas.html', contexto)
 
 
-def detalle_producto(request, producto_id):
-    """Apartado completo de descripcion del producto, ficha tecnica, compras, ofertas y resenas."""
-    asegurar_datos_iniciales()
-    producto = get_object_or_404(Producto, id=producto_id)
-    if not producto.vendedor_habilitado() and request.user != producto.productor:
-        raise Http404("El vendedor de este producto todavía no está verificado.")
-    relacionados = Producto.objects.publicados().filter(
-        categoria=producto.categoria,
-    ).exclude(id=producto.id)[:3]
-    resenas = producto.resenas.select_related('autor').all()
-
-    oferta_form = OfertaNegociacionForm(initial={'cantidad': max(producto.minimo_compra, 10)})
-    resena_form = ResenaForm()
-
-    if request.method == 'POST':
-        if not request.user.is_authenticated:
-            messages.warning(request, "Inicia sesión como Comprador o Vendedor para realizar esta acción.")
-            return redirect('login')
-
-        tipo_accion = request.POST.get('tipo_accion', '')
-
-        # 1. Enviar propuesta de oferta (solo permitido para COMPRADOR)
-        if tipo_accion == 'enviar_oferta':
-            perfil_usr = obtener_o_crear_perfil(request.user)
-            if perfil_usr.rol != 'COMPRADOR':
-                messages.warning(request, "Solo las cuentas de Comprador pueden enviar ofertas de compra.")
-                return redirect('detalle_producto', producto_id=producto.id)
-
-            if not producto.esta_publicado():
-                messages.error(request, "Esta publicación ya no está disponible para recibir ofertas.")
-                return redirect('detalle_producto', producto_id=producto.id)
-
-            oferta_form = OfertaNegociacionForm(request.POST)
-            if oferta_form.is_valid():
-                propuesta = oferta_form.save(commit=False)
-                propuesta.producto = producto
-                propuesta.comprador = request.user
-                propuesta.save()
-                Notificacion.avisar(
-                    producto.productor,
-                    f"{request.user.get_full_name() or request.user.username} te envió una solicitud de compra por {producto.nombre}.",
-                    reverse('ventas_por_oferta'), 'bi-cash-coin',
-                )
-                messages.success(
-                    request,
-                    f"Oferta enviada al vendedor: S/ {propuesta.precio_unitario_ofrecido} por {propuesta.cantidad} unidades."
-                )
-                return redirect('ventas_por_oferta')
-
-        # 2. Publicar resena o comentario del producto
-        elif tipo_accion == 'publicar_resena':
-            resena_form = ResenaForm(request.POST)
-            if resena_form.is_valid():
-                nueva_resena = resena_form.save(commit=False)
-                nueva_resena.producto = producto
-                nueva_resena.autor = request.user
-                nueva_resena.save()
-                messages.success(request, "¡Gracias! Tu calificación fue agregada a la descripción del producto.")
-                return redirect('detalle_producto', producto_id=producto.id)
-
-    contexto = {
-        'producto': producto,
-        'relacionados': relacionados,
-        'resenas': resenas,
-        'oferta_form': oferta_form,
-        'resena_form': resena_form,
-    }
-    return render(request, 'detalle_producto.html', contexto)
 
 
 @login_required
@@ -953,246 +160,14 @@ def responder_oferta(request, oferta_id):
     return redirect('ventas_por_oferta')
 
 
-@login_required
-def agregar_al_carrito(request, producto_id):
-    if request.method != 'POST':
-        return redirect('detalle_producto', producto_id=producto_id)
-    perfil = obtener_o_crear_perfil(request.user)
-    if perfil.rol != 'COMPRADOR':
-        messages.warning(request, "Estás en una cuenta de Vendedor. Cambia a cuenta de Comprador para realizar compras.")
-        return redirect('detalle_producto', producto_id=producto_id)
-
-    producto = get_object_or_404(Producto, id=producto_id)
-    if not producto.esta_publicado():
-        messages.error(request, f"La publicación '{producto.nombre}' ya venció o no está disponible.")
-        return redirect('detalle_producto', producto_id=producto.id)
-    try:
-        cantidad = int(request.POST.get('cantidad', producto.minimo_compra or 1))
-    except ValueError:
-        cantidad = producto.minimo_compra or 1
-    if cantidad < 1:
-        cantidad = 1
-    if cantidad > producto.stock:
-        messages.error(request, f"Solo hay {producto.stock} unidades disponibles en stock.")
-        return redirect('detalle_producto', producto_id=producto.id)
-
-    item, creado = ItemCarrito.objects.get_or_create(
-        comprador=request.user,
-        producto=producto,
-        precio_unitario_acordado=None,
-        defaults={'cantidad': cantidad}
-    )
-    if not creado:
-        item.cantidad = min(producto.stock, item.cantidad + cantidad)
-        item.save()
-
-    # Desde la tarjeta del catalogo se agrega sin recargar: se responde con el total del carrito
-    if request.headers.get('X-Carrito-Rapido') == '1':
-        total = sum(i.cantidad for i in ItemCarrito.objects.filter(comprador=request.user))
-        return JsonResponse({
-            'ok': True,
-            'total_carrito': total,
-            'mensaje': f"{producto.nombre}: {item.cantidad} {producto.nombre_unidad_stock()} en tu carrito",
-        })
-
-    ir_a_pagar = request.POST.get('comprar_ahora') == '1'
-    if ir_a_pagar:
-        return redirect('pasarela_pago')
-
-    messages.success(request, f"Se agregaron {cantidad} unidades de '{producto.nombre}' a tu carrito.")
-    return redirect('carrito')
 
 
-@login_required
-def carrito_vista(request):
-    perfil = obtener_o_crear_perfil(request.user)
-    if perfil.rol != 'COMPRADOR':
-        messages.warning(request, "El carrito de compras es exclusivo para cuentas de Comprador.")
-        return redirect('panel_productor')
-
-    items = ItemCarrito.objects.filter(comprador=request.user).select_related('producto', 'producto__productor')
-    subtotal = sum(i.subtotal() for i in items)
-    costo_logistica = Decimal("15.00") if subtotal > 0 else Decimal("0.00")
-    total_pagar = subtotal + costo_logistica
-
-    contexto = {
-        'items': items,
-        'subtotal': subtotal,
-        'costo_logistica': costo_logistica,
-        'total_pagar': total_pagar,
-    }
-    return render(request, 'carrito.html', contexto)
 
 
-@login_required
-def actualizar_cantidad_carrito(request, item_id):
-    """Permite al comprador cambiar la cantidad a comprar directamente desde el carrito."""
-    item = get_object_or_404(ItemCarrito, id=item_id, comprador=request.user)
-    if request.method == 'POST':
-        try:
-            nueva_cantidad = int(request.POST.get('cantidad', item.cantidad))
-        except (TypeError, ValueError):
-            nueva_cantidad = item.cantidad
-
-        if nueva_cantidad < 1:
-            nueva_cantidad = 1
-        if nueva_cantidad > item.producto.stock:
-            nueva_cantidad = item.producto.stock
-            messages.warning(
-                request,
-                f"Se ajustó la cantidad al stock máximo disponible ({item.producto.stock} {item.producto.nombre_unidad_stock()})."
-            )
-        else:
-            messages.success(
-                request,
-                f"Cantidad actualizada: {nueva_cantidad} {item.producto.nombre_unidad_stock()} de '{item.producto.nombre}'."
-            )
-
-        item.cantidad = nueva_cantidad
-        item.save()
-    return redirect('carrito')
 
 
-@login_required
-def eliminar_del_carrito(request, item_id):
-    item = get_object_or_404(ItemCarrito, id=item_id, comprador=request.user)
-    if request.method == 'POST':
-        item.delete()
-        messages.info(request, "Producto retirado del carrito.")
-    return redirect('carrito')
 
 
-@login_required
-@transaction.atomic
-def pasarela_pago(request):
-    """Apartado de Pasarela de Pago con Culqi vinculado al Gmail del comprador."""
-    perfil = obtener_o_crear_perfil(request.user)
-    if perfil.rol != 'COMPRADOR':
-        messages.warning(request, "La pasarela de pago es exclusiva para cuentas de Comprador.")
-        return redirect('panel_productor')
-
-    items = ItemCarrito.objects.filter(comprador=request.user).select_related('producto', 'producto__productor').order_by('pk')
-    # Quitar del carrito lo que vencio o se pauso mientras estaba guardado
-    no_disponibles = [i for i in items if not i.producto.esta_publicado()]
-    if no_disponibles:
-        nombres = ", ".join(i.producto.nombre for i in no_disponibles)
-        ItemCarrito.objects.filter(id__in=[i.id for i in no_disponibles]).delete()
-        messages.warning(request, f"Quitamos de tu carrito productos que ya no están disponibles: {nombres}.")
-        if request.method == 'POST':
-            return redirect('pasarela_pago')
-    lineas = [(item, item.precio_aplicado()) for item in items if item not in no_disponibles]
-    if not lineas:
-        messages.warning(request, "Tu carrito está vacío. Agrega productos antes de ir a pagar.")
-        return redirect('catalogo')
-
-    subtotal = sum(item.cantidad * precio for item, precio in lineas)
-    costo_logistica = Decimal("15.00")
-    total_pagar = subtotal + costo_logistica
-    correo_gmail_usuario = request.user.email
-    resumen = [
-        request.user.pk,
-        [[item.pk, item.producto_id, item.cantidad, str(precio)] for item, precio in lineas],
-        str(total_pagar),
-    ]
-    salt_cotizacion = 'mercado.pasarela_pago'
-
-    if request.method == 'POST':
-        form = PasarelaPagoForm(request.POST)
-        if form.is_valid():
-            try:
-                cotizacion = signing.loads(request.POST.get('cotizacion', ''), salt=salt_cotizacion, max_age=900)
-            except signing.BadSignature:
-                cotizacion = None
-            if cotizacion != resumen:
-                messages.warning(request, "El carrito cambió o la cotización venció. Revisa el total antes de confirmar.")
-                return redirect('pasarela_pago')
-
-            cantidades = Counter()
-            for item, _ in lineas:
-                cantidades[item.producto_id] += item.cantidad
-            if any(item.cantidad <= 0 or cantidades[item.producto_id] > item.producto.stock for item, _ in lineas):
-                messages.warning(request, "El stock cambió. Ajusta las cantidades del carrito antes de confirmar.")
-                return redirect('carrito')
-
-            metodo = form.cleaned_data['metodo_pago']
-            correo_culqi = form.cleaned_data['correo_culqi']
-            culqi_token = request.POST.get('culqi_token', '').strip()
-
-            if metodo == 'TARJETA':
-                exito_culqi, codigo_tx, mensaje_culqi = procesar_cobro_culqi(
-                    total_pagar, correo_culqi, culqi_token
-                )
-                if not exito_culqi:
-                    messages.error(request, f"Error en Pasarela Culqi: {mensaje_culqi}")
-                    return redirect('pasarela_pago')
-                estado_pago = 'SIMULADO'
-            else:
-                codigo_tx = f"AGRO-2026-{uuid.uuid4().hex[:6].upper()}"
-                estado_pago = 'PENDIENTE_VERIFICACION'
-
-            pedidos_creados = []
-            for item, precio_unit in lineas:
-                prod = item.producto
-                cant = item.cantidad
-                ped = Pedido.objects.create(
-                    comprador=request.user,
-                    producto=prod,
-                    cantidad=cant,
-                    precio_unitario=precio_unit,
-                    total=cant * precio_unit,
-                    direccion_entrega=form.cleaned_data['direccion_entrega'],
-                    ciudad_destino=form.cleaned_data['ciudad_destino'],
-                    telefono_contacto=form.cleaned_data['telefono_contacto'],
-                    comentario=form.cleaned_data['comentario'],
-                    metodo_pago=metodo,
-                    estado_pago=estado_pago,
-                    codigo_transaccion=codigo_tx,
-                    estado='CONFIRMADO',
-                )
-                Notificacion.avisar(prod.productor, f"Nuevo pedido: {cant} {prod.nombre_unidad_stock()} de {prod.nombre}.",
-                                    reverse('panel_productor'), 'bi-bag-check')
-                pedidos_creados.append(ped)
-            for producto_id, cantidad in cantidades.items():
-                Producto.objects.filter(pk=producto_id).update(
-                    disponible=Case(When(stock=cantidad, then=False), default=F('disponible')),
-                    stock=F('stock') - cantidad,
-                )
-
-            items.filter(pk__in=[item.pk for item, _ in lineas]).delete()
-            transaction.on_commit(lambda: enviar_comprobante_gmail(
-                request.user, correo_culqi, codigo_tx, pedidos_creados,
-                total_pagar, dict(Pedido.METODOS_PAGO)[metodo],
-            ), robust=True)
-            messages.success(request, f"Compra registrada ({codigo_tx}). Puedes consultar el comprobante aquí.")
-            return redirect('comprobante_pago', codigo=codigo_tx)
-        messages.error(request, "Revisa los datos de entrega y el correo del comprobante.")
-    else:
-        form = PasarelaPagoForm(initial={
-            'ciudad_destino': perfil.ubicacion if perfil.ubicacion in LUGARES_AREQUIPA else LUGAR_POR_DEFECTO,
-            'telefono_contacto': perfil.telefono or '999445566',
-            'metodo_pago': 'TARJETA',
-        })
-
-    import os
-    tiene_smtp_gmail = bool((os.environ.get('EMAIL_HOST_PASSWORD') or getattr(settings, 'EMAIL_HOST_PASSWORD', '')).strip())
-    algun_vendedor_tiene_cuenta = any(
-        bool((obtener_o_crear_perfil(i.producto.productor).cuenta_bancaria or '').strip())
-        for i in items
-    )
-    contexto = {
-        'items': [item for item, _ in lineas],
-        'cotizacion': signing.dumps(resumen, salt=salt_cotizacion),
-        'subtotal': subtotal,
-        'costo_logistica': costo_logistica,
-        'total_pagar': total_pagar,
-        'total_centimos': int(total_pagar * 100),
-        'correo_gmail_usuario': correo_gmail_usuario,
-        'tiene_smtp_gmail': tiene_smtp_gmail,
-        'algun_vendedor_tiene_cuenta': algun_vendedor_tiene_cuenta,
-        'culqi_public_key': settings.CULQI_PUBLIC_KEY if settings.CULQI_PUBLIC_KEY.startswith('pk_test_') else '',
-        'form': form,
-    }
-    return render(request, 'pasarela_pago.html', contexto)
 
 
 @login_required
@@ -1220,16 +195,6 @@ def comprobante_pago(request, codigo):
     return render(request, 'comprobante_pago.html', contexto)
 
 
-def lista_productores(request):
-    asegurar_datos_iniciales()
-    perfiles_productores = PerfilUsuario.objects.filter(rol='PRODUCTOR').filter(
-        Q(estado_verificacion='VERIFICADO') | Q(es_demo=True)
-    ).select_related('usuario', 'usuario__verificacion')
-    publicados = Producto.objects.publicados()
-    perfiles_productores = list(perfiles_productores)
-    for perfil in perfiles_productores:
-        perfil.total_publicados = publicados.filter(productor=perfil.usuario).count()
-    return render(request, 'productores.html', {'perfiles_productores': perfiles_productores})
 
 
 def perfil_productor(request, usuario_id):
@@ -1289,7 +254,6 @@ def registro_vista(request):
 
 def login_vista(request):
     """Apartado de Login que permite ingresar con usuario o con correo Gmail y contrasena encriptada."""
-    asegurar_datos_iniciales()
     if request.user.is_authenticated:
         return redirect('inicio')
 
@@ -1344,7 +308,6 @@ def login_google(request):
     para que el usuario seleccione su correo Gmail autentico.
     """
     import os
-    asegurar_datos_iniciales()
 
     rol_elegido = request.GET.get('rol') or request.POST.get('modo_rol', 'COMPRADOR')
     if rol_elegido not in ['COMPRADOR', 'PRODUCTOR']:
@@ -1387,7 +350,6 @@ def login_google_callback(request):
     obtiene los datos reales del usuario desde googleapis.com y lo autentica en Django.
     """
     import os
-    asegurar_datos_iniciales()
 
     error_google = request.GET.get('error')
     if error_google:
@@ -1579,161 +541,12 @@ def logout_vista(request):
     return redirect('inicio')
 
 
-@login_required
-def panel_comprador(request):
-    """Apartado visual exclusivo para el Comprador."""
-    perfil = obtener_o_crear_perfil(request.user)
-    if perfil.rol != 'COMPRADOR':
-        messages.warning(request, "Esa sección es exclusiva para Compradores. Te redirigimos a tu Panel de Vendedor.")
-        return redirect('panel_productor')
-
-    compras_recientes = Pedido.objects.filter(comprador=request.user).select_related('producto', 'producto__productor')[:5]
-    mis_ofertas = OfertaNegociacion.objects.filter(comprador=request.user).select_related('producto')[:5]
-    items_carrito = ItemCarrito.objects.filter(comprador=request.user).select_related('producto')
-    productos_recomendados = Producto.objects.ofertas_activas()[:3]
-
-    total_invertido = sum(c.total for c in Pedido.objects.filter(comprador=request.user).exclude(estado='CANCELADO'))
-
-    contexto = {
-        'perfil': perfil,
-        'compras_recientes': compras_recientes,
-        'mis_ofertas': mis_ofertas,
-        'items_carrito': items_carrito,
-        'productos_recomendados': productos_recomendados,
-        'total_invertido': total_invertido,
-    }
-    return render(request, 'panel_comprador.html', contexto)
 
 
-@login_required
-def panel_productor(request):
-    """Apartado visual exclusivo para el Vendedor / Productor Agricola."""
-    perfil = obtener_o_crear_perfil(request.user)
-    if perfil.rol != 'PRODUCTOR':
-        messages.warning(request, "El Panel de Vendedor es exclusivo para Productores Agrícolas.")
-        return redirect('panel_comprador')
-
-    mis_productos = Producto.objects.filter(productor=request.user)
-    pedidos_recibidos = Pedido.objects.filter(producto__productor=request.user).select_related('comprador', 'producto')
-    ofertas_recibidas = OfertaNegociacion.objects.filter(producto__productor=request.user).select_related('comprador', 'producto')
-
-    ingresos_estimados = sum(
-        p.total for p in pedidos_recibidos if p.estado in ['CONFIRMADO', 'EN_CAMINO', 'ENTREGADO']
-    )
-
-    # Ventas de las ultimas 8 semanas para el grafico de barras del panel
-    hoy = timezone.localdate()
-    inicio_semana = hoy - timedelta(days=hoy.weekday())
-    semanas = []
-    for atras in range(7, -1, -1):
-        desde = inicio_semana - timedelta(weeks=atras)
-        total_semana = sum(
-            p.total for p in pedidos_recibidos
-            if p.estado in ['CONFIRMADO', 'EN_CAMINO', 'ENTREGADO'] and desde <= timezone.localtime(p.fecha_pedido).date() < desde + timedelta(days=7)
-        )
-        semanas.append({'desde': desde, 'total': total_semana})
-    maximo_semana = max((s['total'] for s in semanas), default=0)
-    for semana in semanas:
-        semana['alto'] = round(semana['total'] * 100 / maximo_semana) if maximo_semana else 0
-
-    contexto = {
-        'perfil': perfil,
-        'mis_productos': mis_productos,
-        'total_activos': mis_productos.publicados().count(),
-        'total_ofertas_activas': mis_productos.ofertas_activas().count(),
-        'total_vencidas': mis_productos.filter(fecha_vencimiento__lte=timezone.now()).count(),
-        'pedidos_recibidos': pedidos_recibidos,
-        'ofertas_recibidas': ofertas_recibidas,
-        'ingresos_estimados': ingresos_estimados,
-        'estados_pedido': Pedido.ESTADOS,
-        'ventas_semanas': semanas,
-        'hay_ventas_semanas': maximo_semana > 0,
-    }
-    return render(request, 'panel_productor.html', contexto)
 
 
-@login_required
-def crear_producto(request):
-    perfil = obtener_o_crear_perfil(request.user)
-    if perfil.rol != 'PRODUCTOR':
-        messages.error(request, "Solo los Vendedores / Productores pueden publicar productos.")
-        return redirect('panel_comprador')
-
-    if request.method == 'POST':
-        form = ProductoForm(request.POST, request.FILES)
-        if form.is_valid() and not organico_permitido(perfil, form):
-            form.add_error('tipo_cultivo', "Para vender como Orgánico primero sube tu certificado orgánico en la verificación de vendedor.")
-        if form.is_valid():
-            producto = form.save(commit=False)
-            producto.productor = request.user
-            if producto.en_oferta:
-                # Si se publica como oferta, queda oculto hasta pagar la comision
-                producto.oferta_pendiente_pago = True
-                producto.disponible = False
-                producto.save()
-                guardar_fotos_extra(request, producto)
-                messages.info(request, "Para publicar tu producto como oferta primero debes pagar la comisión de MercOfertas.")
-                return redirect('pagar_comision_oferta', producto_id=producto.id)
-            producto.save()
-            guardar_fotos_extra(request, producto)
-            if perfil.puede_vender_publicamente():
-                messages.success(request, f"El producto '{producto.nombre}' fue publicado exitosamente.")
-            else:
-                messages.info(request, f"'{producto.nombre}' quedó guardado. Se mostrará a los compradores cuando tu cuenta esté verificada.")
-            return redirect('panel_productor')
-    else:
-        form = ProductoForm()
-
-    return render(request, 'form_producto.html', {
-        'form': form,
-        'accion': 'Publicar Nuevo Producto',
-        'comision_porcentaje': 0,
-        'comision_minima': settings.TARIFA_OFERTA_NORMAL,
-    })
 
 
-@login_required
-def editar_producto(request, producto_id):
-    perfil = obtener_o_crear_perfil(request.user)
-    if perfil.rol != 'PRODUCTOR':
-        messages.error(request, "Un Comprador no puede editar productos.")
-        return redirect('panel_comprador')
-
-    producto = get_object_or_404(Producto, id=producto_id, productor=request.user)
-    # Solo se cobra de nuevo si la oferta anterior ya termino o nunca se pago
-    estaba_en_oferta = (
-        producto.en_oferta and not producto.oferta_pendiente_pago
-        and (producto.oferta_fin is None or producto.oferta_fin > timezone.now())
-    )
-    if request.method == 'POST':
-        form = ProductoForm(request.POST, request.FILES, instance=producto)
-        if form.is_valid() and not organico_permitido(perfil, form):
-            form.add_error('tipo_cultivo', "Para vender como Orgánico primero sube tu certificado orgánico en la verificación de vendedor.")
-        if form.is_valid():
-            producto = form.save(commit=False)
-            if producto.en_oferta and not estaba_en_oferta:
-                # Pasar un producto a oferta tambien cobra la comision antes de publicarse
-                producto.oferta_pendiente_pago = True
-                producto.disponible = False
-                producto.save()
-                guardar_fotos_extra(request, producto)
-                messages.info(request, "Para publicar tu producto como oferta primero debes pagar la comisión de MercOfertas.")
-                return redirect('pagar_comision_oferta', producto_id=producto.id)
-            producto.oferta_pendiente_pago = False
-            producto.save()
-            guardar_fotos_extra(request, producto)
-            messages.success(request, f"El producto '{producto.nombre}' fue actualizado.")
-            return redirect('panel_productor')
-    else:
-        form = ProductoForm(instance=producto)
-
-    return render(request, 'form_producto.html', {
-        'form': form,
-        'producto': producto,
-        'accion': 'Editar mi Producto Agrícola',
-        'comision_porcentaje': 0,
-        'comision_minima': settings.TARIFA_OFERTA_NORMAL,
-    })
 
 
 @login_required
@@ -1861,23 +674,6 @@ def soles(monto):
     return f"{monto:.2f}".replace('.', ',')
 
 
-def guardar_fotos_extra(request, producto):
-    """Guarda las fotos adicionales del formulario y borra las que el vendedor marco."""
-    borrar = request.POST.getlist('borrar_foto')
-    if borrar:
-        producto.fotos.filter(id__in=borrar).delete()
-    espacio = MAXIMO_FOTOS_EXTRA - producto.fotos.count()
-    omitidas = 0
-    for archivo in request.FILES.getlist('fotos_extra'):
-        extension = tipo_de_imagen(archivo)
-        if espacio <= 0 or not extension or archivo.size > TAMANO_MAXIMO_FOTO:
-            omitidas += 1
-            continue
-        renombrar_imagen(archivo, extension)
-        FotoProducto.objects.create(producto=producto, imagen=archivo, orden=producto.fotos.count())
-        espacio -= 1
-    if omitidas:
-        messages.warning(request, f"{omitidas} foto(s) no se guardaron: máximo {MAXIMO_FOTOS_EXTRA} extra, en JPG, PNG o WEBP de hasta 5 MB.")
 
 
 @login_required
@@ -2056,12 +852,12 @@ def verificacion_vendedor(request):
         messages.warning(request, "La verificación es solo para cuentas de vendedor.")
         return redirect('inicio')
     puesto = Puesto.objects.filter(vendedor=request.user).first()
-    if not puesto and not perfil.es_demo:
+    if not puesto:
         messages.info(request, "Primero marca en el mapa dónde está tu puesto. Después lo verificamos.")
         return redirect('configurar_puesto')
     verificacion = VerificacionVendedor.objects.filter(usuario=request.user).first()
     editar = request.GET.get('editar') == '1' or perfil.estado_verificacion in ('SIN_ENVIAR', 'RECHAZADO')
-    if perfil.es_demo or perfil.estado_verificacion == 'VERIFICADO':
+    if perfil.estado_verificacion == 'VERIFICADO':
         editar = False
 
     if request.method == 'POST' and editar:
