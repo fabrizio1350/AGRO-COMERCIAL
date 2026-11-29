@@ -68,6 +68,37 @@ def avisar_fallo_admin(sender, credentials, request=None, **kwargs):
                                (credentials.get('username') or '')[:150], _ip(request))
 
 
+# ---------------------------------------------------------------- limite de envios
+
+def limitar(accion, maximo, segundos, por='ip'):
+    """Decorador: corta con 429 a quien manda demasiados POST (bots que crean cuentas, spam en chats...).
+    por='ip' cuenta por direccion IP; por='usuario' cuenta por cuenta (la vista debe pedir login)."""
+    from functools import wraps
+    from django.http import HttpResponse
+
+    def decorador(vista):
+        @wraps(vista)
+        def envoltura(request, *args, **kwargs):
+            if request.method == 'POST' and getattr(settings, 'LIMITES_ACTIVOS', True):
+                quien = request.user.pk if por == 'usuario' and request.user.is_authenticated else _ip(request)
+                clave = f'limite:{accion}:{quien}'
+                if cache.add(clave, 1, segundos):
+                    total = 1
+                else:
+                    try:
+                        total = cache.incr(clave)
+                    except ValueError:
+                        cache.set(clave, 1, segundos)
+                        total = 1
+                if total > maximo:
+                    registro_admin.warning('Limite "%s" superado por %s', accion, quien)
+                    return HttpResponse('Demasiados intentos. Espera unos minutos y vuelve a probar.',
+                                        status=429, content_type='text/plain; charset=utf-8')
+            return vista(request, *args, **kwargs)
+        return envoltura
+    return decorador
+
+
 # ---------------------------------------------------------------- cabeceras
 
 class CabecerasSeguridadMiddleware:
