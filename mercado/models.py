@@ -115,8 +115,7 @@ class PerfilUsuario(models.Model):
             **{campo: models.F(campo) - 1}) == 1
 
     def puede_vender_publicamente(self):
-        # Las cuentas Demo se muestran (con su etiqueta) para la version de prueba
-        return self.vendedor_verificado() or self.es_demo
+        return self.vendedor_verificado()
 
     def __str__(self):
         return f"{self.usuario.username} ({self.get_rol_display()})"
@@ -235,7 +234,7 @@ def fecha_vencimiento_por_defecto():
 class ProductoQuerySet(models.QuerySet):
     def publicados(self):
         """Productos que se ven en la web: activos, con stock, sin vencer y de un vendedor con su puesto en el mapa.
-        Con VERIFICACION_OBLIGATORIA solo se muestran los puestos verificados (y los Demo)."""
+        Con VERIFICACION_OBLIGATORIA solo se muestran los puestos verificados."""
         ahora = timezone.now()
         consulta = self.filter(disponible=True, stock__gt=0).filter(
             Q(fecha_vencimiento__isnull=True) | Q(fecha_vencimiento__gt=ahora)
@@ -243,7 +242,7 @@ class ProductoQuerySet(models.QuerySet):
             productor__puesto__isnull=False, productor__perfil__rol='PRODUCTOR', productor__is_active=True,
         )
         if settings.VERIFICACION_OBLIGATORIA:
-            consulta = consulta.filter(Q(productor__perfil__estado_verificacion='VERIFICADO') | Q(productor__perfil__es_demo=True))
+            consulta = consulta.filter(productor__perfil__estado_verificacion='VERIFICADO')
         return consulta
 
     def ofertas_activas(self):
