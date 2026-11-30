@@ -121,9 +121,29 @@ class PerfilUsuario(models.Model):
         return f"{self.usuario.username} ({self.get_rol_display()})"
 
 
+class Mercado(models.Model):
+    """Mercados de Arequipa que el vendedor elige de una lista (base: Directorio Nacional de Mercados
+    de Abastos 2016 del INEI, mas los nuevos que agregue el equipo desde el admin)."""
+    nombre = models.CharField(max_length=120)
+    distrito = models.CharField(max_length=60)
+    direccion = models.CharField('Dirección', max_length=200, blank=True)
+    latitud = models.DecimalField(max_digits=8, decimal_places=6, null=True, blank=True,
+                                  validators=[MinValueValidator(-90), MaxValueValidator(90)])
+    longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True,
+                                   validators=[MinValueValidator(-180), MaxValueValidator(180)])
+    activo = models.BooleanField(default=True, help_text="Si se desmarca, ya no aparece en la lista")
+
+    class Meta:
+        ordering = ['distrito', 'nombre']
+
+    def __str__(self):
+        return f"{self.nombre} ({self.distrito})"
+
+
 class Puesto(models.Model):
     """Lugar fisico donde el vendedor atiende: se elige en el mapa y el comprador va hasta alli."""
     vendedor = models.OneToOneField(User, on_delete=models.CASCADE, related_name='puesto')
+    mercado = models.ForeignKey(Mercado, on_delete=models.SET_NULL, null=True, blank=True, related_name='puestos')
     nombre = models.CharField('Nombre del lugar', max_length=100)
     numero = models.CharField('N.º de puesto', max_length=20, blank=True)
     referencia = models.CharField('Referencia', max_length=150, blank=True)
