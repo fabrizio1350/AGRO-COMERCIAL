@@ -22,6 +22,12 @@
 
         <section class="bloque-verificacion">
             <h2><span class="numero">1</span>Ubícalo en el mapa</h2>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold" for="{{ form.mercado_elegido.id_for_label }}">{{ form.mercado_elegido.label }}</label>
+                {{ form.mercado_elegido }}
+                {% if form.mercado_elegido.errors %}<div class="text-danger small mt-1">{{ form.mercado_elegido.errors|striptags }}</div>{% endif %}
+                <div class="form-text">Están los mercados de Arequipa ordenados por distrito. Si el tuyo no aparece, elige la última opción y escribe su nombre en el paso 2.</div>
+            </div>
             <div id="zonaMapa">
             <div class="buscador-mapa mb-2">
                 <div id="buscadorLugar" class="flex-grow-1">
@@ -49,7 +55,7 @@
         <section class="bloque-verificacion">
             <h2><span class="numero">2</span>Ponle nombre</h2>
             <div class="row g-3">
-                <div class="col-md-8">
+                <div class="col-md-8" id="campoNombrePuesto">
                     <label class="form-label small fw-semibold" for="{{ form.nombre.id_for_label }}">Nombre de esta ubicación (opcional)</label>
                     {{ form.nombre }}
                     {% if form.nombre.errors %}<div class="text-danger small mt-1">{{ form.nombre.errors|striptags }}</div>{% endif %}
@@ -125,5 +131,6 @@
 <script src="{% static 'js/subir_foto.js' %}?v={{ version_estaticos }}"></script>
 {% if not maps_key %}<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>{% endif %}
 <script src="{% static 'js/mapa-puesto.js' %}?v={{ version_estaticos }}"></script>
+<script src="{% static 'js/elegir-mercado.js' %}?v={{ version_estaticos }}"></script>
 {% if maps_key %}<script async src="https://maps.googleapis.com/maps/api/js?key={{ maps_key|urlencode }}&amp;libraries=places,marker&amp;callback=iniciarMapaPuesto&amp;loading=async&amp;language=es&amp;region=PE"></script>{% endif %}
 {% endblock %}
