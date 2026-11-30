@@ -24,6 +24,7 @@ from .models import (
     CuentaSinPagoOferta,
     UbicacionVendedor,
     CompraTerminada,
+    Mercado,
 )
 
 
@@ -340,3 +341,14 @@ class UbicacionVendedorAdmin(admin.ModelAdmin):
 admin.site.site_header = 'Administración de MercOfertas'
 admin.site.site_title = 'MercOfertas'
 admin.site.index_title = 'Qué hay por revisar'
+
+
+@admin.register(Mercado)
+class MercadoAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'distrito', 'direccion', 'activo', 'total_puestos')
+    list_filter = ('distrito', 'activo')
+    search_fields = ('nombre', 'distrito', 'direccion')
+
+    @admin.display(description='Puestos')
+    def total_puestos(self, obj):
+        return obj.puestos.count()
