@@ -26,7 +26,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 
 from .models import (
-    Categoria, CompraTerminada, CuentaSinPagoOferta, ItemCarrito, Notificacion, PagoComision, PerfilUsuario, Producto, Puesto,
+    Categoria, CompraTerminada, CuentaSinPagoOferta, ItemCarrito, Mercado, Notificacion, PagoComision, PerfilUsuario, Producto, Puesto,
     ResenaProducto,
     UbicacionVendedor, VentaPuesto,
 )
@@ -51,7 +51,14 @@ def validar_foto(archivo):
     return renombrar_imagen(archivo, extension)
 
 
+OTRO_MERCADO = 'otro'
+
+
 class PuestoForm(forms.ModelForm):
+    # El vendedor elige su mercado de la lista; si no esta, marca "Otro" y escribe el nombre
+    mercado_elegido = forms.ChoiceField(label='¿En qué mercado está tu puesto?', required=False,
+                                        widget=forms.Select(attrs={'class': 'form-select'}))
+
     class Meta:
         model = Puesto
         fields = ('nombre', 'numero', 'referencia', 'direccion', 'horario', 'foto', 'latitud', 'longitud',
@@ -82,13 +89,40 @@ class PuestoForm(forms.ModelForm):
         self.fields['foto'].required = False
         # No todos los puestos tienen numero o un mercado con nombre: nada de esto es obligatorio
         self.fields['nombre'].required = False
+        self.mercados = {str(m.pk): m for m in Mercado.objects.filter(activo=True)}
+        grupos = {}
+        for m in self.mercados.values():
+            grupos.setdefault(m.distrito, []).append((str(m.pk), m.nombre))
+        self.fields['mercado_elegido'].choices = (
+            [('', 'Busca y elige tu mercado…')] + list(grupos.items())
+            + [(OTRO_MERCADO, 'Mi mercado no está en la lista / no vendo en un mercado')])
+        if self.instance.pk:
+            self.initial['mercado_elegido'] = str(self.instance.mercado_id) if self.instance.mercado_id else OTRO_MERCADO
+
+    def clean_mercado_elegido(self):
+        valor = self.cleaned_data.get('mercado_elegido') or ''
+        if not valor:
+            raise forms.ValidationError('Elige tu mercado de la lista, o marca que no está en la lista.')
+        if valor != OTRO_MERCADO and valor not in self.mercados:
+            raise forms.ValidationError('Elige un mercado de la lista.')
+        return valor
+
+    def save(self, commit=True):
+        valor = self.cleaned_data.get('mercado_elegido')
+        mercado = self.mercados.get(valor)
+        self.instance.mercado = mercado
+        if mercado:
+            self.instance.nombre = mercado.nombre[:100]
+        return super().save(commit=commit)
 
     def clean_foto(self):
         return validar_foto(self.cleaned_data['foto'])
 
     def clean(self):
         datos = super().clean()
-        if not (datos.get('nombre') or '').strip():
+        if datos.get('mercado_elegido') in self.mercados:
+            datos['nombre'] = self.mercados[datos['mercado_elegido']].nombre[:100]
+        elif not (datos.get('nombre') or '').strip():
             vendedor = self.instance.vendedor if self.instance.vendedor_id else None
             nombre = vendedor.first_name if vendedor else ''  # el usuario sale del correo: no se muestra
             datos['nombre'] = f'Puesto de {nombre}'[:100] if nombre else 'Mi puesto'
