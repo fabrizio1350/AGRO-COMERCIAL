@@ -393,7 +393,7 @@ class PanelYListaTests(TestCase):
         self.client.force_login(self.vendedor)
         respuesta = self.client.post(reverse('configurar_puesto'), {
             'nombre': '', 'numero': '', 'referencia': '', 'direccion': '', 'horario': '',
-            'latitud': '-16.400000', 'longitud': '-71.530000', 'efectivo': 'on',
+            'latitud': '-16.400000', 'longitud': '-71.530000', 'efectivo': 'on', 'mercado_elegido': 'otro',
         })
         self.assertRedirects(respuesta, reverse('panel_productor'), fetch_redirect_response=False)
         puesto.refresh_from_db()
