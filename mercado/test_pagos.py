@@ -257,7 +257,7 @@ class VendedorYaRegistradoTests(Base):
         # Sin puesto, publicar manda a marcarlo
         self.assertRedirects(self.client.get(reverse('crear_producto')), reverse('configurar_puesto'))
         # Basta el punto del mapa y una forma de pago (sin foto) para que quede guardado
-        respuesta = self.client.post(reverse('configurar_puesto'), {'latitud': '-16.403200', 'longitud': '-71.534300', 'efectivo': 'on'})
+        respuesta = self.client.post(reverse('configurar_puesto'), {'latitud': '-16.403200', 'longitud': '-71.534300', 'efectivo': 'on', 'mercado_elegido': 'otro'})
         self.assertRedirects(respuesta, reverse('crear_producto'))
         self.assertTrue(Puesto.objects.filter(vendedor=nuevo).exists())
         # Desde ahora publicar abre directo el formulario del producto, las veces que sea
