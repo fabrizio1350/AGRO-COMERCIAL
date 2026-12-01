@@ -665,6 +665,9 @@ class VentaPuesto(models.Model):
     cantidad = models.PositiveIntegerField()
     precio_unitario = models.DecimalField(max_digits=8, decimal_places=2)
     fecha = models.DateTimeField(auto_now_add=True)
+    # Si la venta salio de un "Terminar compra" de la web, aqui queda de que compra fue
+    compra = models.ForeignKey('CompraTerminada', on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='ventas')
 
     class Meta:
         ordering = ['-fecha']
@@ -803,8 +806,8 @@ class PagoComision(models.Model):
 
 
 class CompraTerminada(models.Model):
-    """Lo que el comprador tenia en su lista cuando presiono "Terminar compra". Es solo su historial:
-    el pago se hace en cada puesto y el stock lo baja el vendedor."""
+    """Lo que el comprador tenia en su lista cuando presiono "Terminar compra". Se paga en cada puesto,
+    pero cada producto queda como venta del vendedor (VentaPuesto) y baja su stock."""
     comprador = models.ForeignKey(User, on_delete=models.CASCADE, related_name='compras_terminadas')
     fecha = models.DateTimeField(auto_now_add=True)
     total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -1082,3 +1085,22 @@ class UbicacionVendedor(models.Model):
         return 'https://maps.google.com/maps?' + urlencode({
             'q': f'{self.latitud},{self.longitud}', 'z': 17, 'output': 'embed', 'hl': 'es',
         })
+
+
+class VisitaPagina(models.Model):
+    """Por donde navega un usuario con sesion en la web (paginas, busquedas y productos que vio).
+    Solo lo ve el administrador en la ficha del comprador. Se guarda lo minimo: la pagina y la hora."""
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='visitas')
+    ruta = models.CharField(max_length=200)
+    titulo = models.CharField(max_length=150)
+    producto = models.ForeignKey(Producto, on_delete=models.SET_NULL, null=True, blank=True, related_name='visitas')
+    busqueda = models.CharField(max_length=100, blank=True)
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-fecha']
+        verbose_name = 'Visita a la página'
+        verbose_name_plural = 'Recorrido de los usuarios'
+
+    def __str__(self):
+        return f"{self.usuario.username}: {self.titulo}"
