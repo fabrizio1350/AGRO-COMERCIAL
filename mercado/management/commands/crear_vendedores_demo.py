@@ -19,7 +19,6 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from mercado.fotos_demo import foto
 from mercado.models import CATEGORIAS_AGRICOLAS, Categoria, Mercado, PerfilUsuario, Producto, Puesto
 
 HORTALIZAS = 'Hortalizas y Verduras'
@@ -38,7 +37,7 @@ def prod(nombre, categoria, precio, oferta, unidad, stock, imagen, descripcion, 
                 stock=stock, imagen=imagen, descripcion=descripcion, dias=dias)
 
 
-# El primer producto de cada vendedor es su oferta premium; los otros dos, sus ofertas normales.
+# El primer producto de cada vendedor es su oferta premium; los demas, ofertas normales.
 VENDEDORES = [
     dict(usuario='demo_rosa', nombre='Rosa', apellido='Quispe', negocio='Verduras Rosita',
          mercado=HUANCA, numero='112', referencia='Nave de verduras',
@@ -68,8 +67,6 @@ VENDEDORES = [
          productos=[
              prod('Palta fuerte', FRUTAS, '8.00', '6.50', 'KG', 18, IMG + 'mercado/palta_pucallpa.jpg',
                   'Palta cremosa, madura para hoy y mañana.', 2),
-             prod('Mandarina', FRUTAS, '4.00', '3.40', 'KG', 45, IMG + 'mercado/mandarinas_caqueta.jpg',
-                  'Mandarina jugosa y dulce.', 3),
              prod('Plátano de seda', FRUTAS, '3.00', '2.50', 'KG', 50, IMG + 'mercado/platano_tarapoto.jpg',
                   'Plátano maduro y dulce.', 2),
          ]),
@@ -121,19 +118,13 @@ VENDEDORES = [
          mercado=HUANCA, numero='87', referencia='Pasillo de condimentos',
          lat='-16.378382', lng='-71.574497', foto='aji_lamas.jpg', tarjeta=False,
          productos=[
-             prod('Rocoto arequipeño', AJIES, '6.00', '5.00', 'KG', 20, foto('rocoto'),
-                  'Rocoto carnoso para el rocoto relleno.', 1),
              prod('Ají amarillo', AJIES, '7.00', '6.00', 'KG', 15, IMG + 'mercado/aji_lamas.jpg',
                   'Ají amarillo fresco para la ocopa.', 2),
-             prod('Huacatay', 'Hierbas Aromáticas y Medicinales', '1.00', '0.80', 'ATADO', 40, foto('huacatay'),
-                  'Atado de huacatay fresco.'),
          ]),
     dict(usuario='demo_saturnino', nombre='Saturnino', apellido='Ccori', negocio='Granja Don Satu',
          mercado=HUANCA, numero='44', referencia='Zona de lácteos y huevos',
          lat='-16.378882', lng='-71.574517', foto='huevos_juliaca.jpg', tarjeta=False,
          productos=[
-             prod('Queso fresco', 'Lácteos y Quesos', '18.00', '15.00', 'KG', 10, foto('queso'),
-                  'Queso fresco del día, para el desayuno.'),
              prod('Huevos de granja', 'Huevos y Animales Menores', '0.60', '0.50', 'UNIDAD', 180, IMG + 'mercado/huevos_juliaca.jpg',
                   'Huevos de gallina de chacra. También por bandeja.'),
              prod('Limón sutil', FRUTAS, '4.00', '3.40', 'KG', 50, IMG + 'mercado/limon_lamas.jpg',
@@ -143,10 +134,6 @@ VENDEDORES = [
          mercado=HUANCA, numero='73', referencia='Nave de frutas secas',
          lat='-16.378582', lng='-71.575017', foto='palta_pucallpa.jpg', tarjeta=True,
          productos=[
-             prod('Palta criolla', FRUTAS, '6.00', '4.50', 'KG', 15, IMG + 'mercado/palta_caqueta.jpg',
-                  'Palta criolla madura.', 3),
-             prod('Pasas negras', SECOS, '14.00', '12.00', 'KG', 12, foto('pasas'),
-                  'Pasas para el panetón y la mazamorra.', 20),
              prod('Higos secos', SECOS, '20.00', '17.00', 'KG', 8, IMG + 'mercado/higos_tejar.jpg',
                   'Higos secos dulces, por kilo o por cuarto.', 20),
          ]),
@@ -206,7 +193,7 @@ class Command(BaseCommand):
             total += len(nombres)
 
         self.stdout.write(self.style.SUCCESS(
-            f'Listo: {len(VENDEDORES)} vendedores y {total} ofertas (1 premium y 2 normales cada uno). '
+            f'Listo: {len(VENDEDORES)} vendedores y {total} ofertas (la primera de cada vendedor es premium). '
             f'Para quitarlos: crear_vendedores_demo --borrar'
         ))
 
