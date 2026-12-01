@@ -1,0 +1,92 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> › Compradores</div>{% endblock %}
+{% block content %}
+<div class="tablero">
+    <nav class="tablero-pestanas">
+        <a href="{% url 'admin:panel_general' %}">Panel general</a>
+        <a href="{% url 'admin:panel_compradores' %}" class="activa">Compradores</a>
+    </nav>
+
+    <section class="tablero-tarjetas">
+        <div class="tablero-tarjeta"><strong>{{ filas|length }}</strong><span>Compradores activos</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.consultas }}</strong><span>Consultas a vendedores</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.mensajes }}</strong><span>Mensajes enviados</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.favoritos }}</strong><span>Favoritos guardados</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.lista }}</strong><span>Productos en listas</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.contraofertas }}</strong><span>Contraofertas de precio</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.compras }}</strong><span>Compras terminadas</span></div>
+        <div class="tablero-tarjeta destacada"><strong>S/ {{ gastado|floatformat:2 }}</strong><span>Total de sus compras</span></div>
+    </section>
+
+    <section class="tablero-caja">
+        <h2>Compradores con más interacciones</h2>
+        <div class="tablero-tabla">
+        <table>
+            <thead><tr><th>#</th><th>Comprador</th><th>Zona</th><th>Consultas</th><th>Mensajes</th><th>Favoritos</th><th>En lista</th><th>Contraofertas</th><th>Compras</th><th>Gastó</th><th>Última actividad</th><th>Interacciones</th></tr></thead>
+            <tbody>
+            {% for f in filas %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><a href="{% url 'admin:auth_user_change' f.id %}">{{ f.nombre }}</a></td>
+                <td>{{ f.zona|default:"—" }}</td>
+                <td>{{ f.consultas }}</td><td>{{ f.mensajes }}</td><td>{{ f.favoritos }}</td><td>{{ f.lista }}</td>
+                <td>{{ f.contraofertas }}</td><td>{{ f.compras }}</td><td>S/ {{ f.gastado|floatformat:2 }}</td>
+                <td>{% if f.ultima %}{{ f.ultima|date:"d/m H:i" }}{% else %}—{% endif %}</td>
+                <td class="celda-barra"><span class="barra"><span style="width:{{ f.ancho }}%"></span></span>{{ f.interacciones }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="12" class="vacio">Todavía no hay compradores con actividad.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="tablero-caja">
+        <h2>Lo que hacen los compradores por día <small>últimos {{ dias }} días</small></h2>
+        <div class="tablero-leyenda">{% for nombre in leyenda %}<span><i class="serie-{{ forloop.counter }}"></i>{{ nombre }}</span>{% endfor %}</div>
+        <div class="tablero-columnas" role="img" aria-label="Gráfico de interacciones de compradores por día">
+            {% for fila in actividad %}
+            <div class="columna" title="{{ fila.dia|date:'d/m' }}: {{ fila.total }}">
+                <div class="pila">{% for nombre, n, alto in fila.partes %}{% if n %}<span class="serie-{{ forloop.counter }}" style="height:{{ alto }}%" title="{{ nombre }}: {{ n }}"></span>{% endif %}{% endfor %}</div>
+                <small>{{ fila.total }}</small>
+                <em>{{ fila.dia|date:"d/m" }}</em>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="tablero-dos">
+        <section class="tablero-caja">
+            <h2>Tipo de interacción</h2>
+            {% for t in tipos %}
+            <div class="barra-fila"><span class="etiqueta">{{ t.nombre }}</span><span class="barra"><span style="width:{{ t.ancho }}%"></span></span><b>{{ t.n }}</b></div>
+            {% endfor %}
+            <h2 class="mt">Productos más consultados</h2>
+            {% for b in buscados %}
+            <div class="barra-fila"><span class="etiqueta">{{ b.nombre }}</span><span class="barra naranja"><span style="width:{{ b.ancho }}%"></span></span><b>{{ b.n }}</b></div>
+            {% empty %}<p class="vacio">Todavía no hay consultas.</p>{% endfor %}
+        </section>
+        <section class="tablero-caja">
+            <h2>¿A qué hora consultan? <small>hora de Lima</small></h2>
+            <div class="tablero-columnas horas" role="img" aria-label="Consultas por hora del día">
+                {% for h in por_hora %}
+                <div class="columna" title="{{ h.hora }}:00 · {{ h.n }} mensajes"><div class="pila"><span class="serie-2" style="height:{{ h.alto }}%"></span></div><small>{{ h.n }}</small><em>{{ h.hora }}h</em></div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="tablero-caja">
+        <h2>Últimas consultas de los compradores</h2>
+        <ul class="tablero-consultas">
+            {% for m in consultas %}
+            <li>
+                <div><strong>{{ m.autor.get_full_name|default:m.autor.username }}</strong> preguntó por <b>{{ m.conversacion.producto.nombre }}</b>
+                    <small>a {{ m.conversacion.vendedor.get_full_name|default:m.conversacion.vendedor.username }}{% if m.conversacion.vendedor.puesto %} · {{ m.conversacion.vendedor.puesto.nombre }}{% endif %}</small></div>
+                <p>“{{ m.texto|truncatechars:120 }}”</p>
+                <time>{{ m.fecha|date:"d/m H:i" }}</time>
+            </li>
+            {% empty %}<li class="vacio">Todavía no hay consultas.</li>{% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}
