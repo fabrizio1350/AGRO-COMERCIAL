@@ -205,9 +205,9 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(
             f'Listo: {len(VENDEDORES)} vendedores y {total} ofertas (la primera de cada vendedor es premium). '
-            f'{n_compradores} compradores con {cuenta["chats"]} consultas, {cuenta["mensajes"]} mensajes, '
+            f'{n_compradores} compradores con {cuenta["visitas"]} páginas visitadas, {cuenta["chats"]} consultas, {cuenta["mensajes"]} mensajes, '
             f'{cuenta["favoritos"]} favoritos, {cuenta["lista"]} en listas, {cuenta["contraofertas"]} contraofertas, '
-            f'{cuenta["compras"]} compras y {cuenta["ventas"]} ventas marcadas. '
+            f'{cuenta["compras"]} compras y {cuenta["ventas"]} ventas (bajan el stock). '
             f'Para quitarlos: crear_vendedores_demo --borrar'
         ))
 
