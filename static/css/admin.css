@@ -274,3 +274,43 @@ select:focus {
 .tablero-consultas li p { grid-column: 1; margin: 0; color: var(--body-fg); }
 .tablero-consultas li small { color: var(--body-quiet-color); margin-left: 4px; }
 .tablero-consultas time { grid-column: 2; grid-row: 1 / span 2; font-size: 12px; color: var(--body-quiet-color); }
+
+/* Ficha del comprador */
+.ficha-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ficha-cabecera h2 { font-size: 20px; margin-bottom: 4px; }
+.ficha-cabecera p { margin: 0; color: var(--body-quiet-color); }
+.ficha-enlace { padding: 7px 14px; border: 1px solid var(--border-color); border-radius: 999px; font-weight: 600; }
+.recorrido-leyenda { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; font-size: 12px; }
+.recorrido-leyenda span { padding: 2px 9px; border-radius: 999px; background: var(--c-fondo, #f3efe7); }
+.recorrido-dia { border-top: 1px solid var(--border-color); padding: 8px 0; }
+.recorrido-dia summary { cursor: pointer; padding: 4px 0; }
+.recorrido-dia summary span { color: var(--body-quiet-color); margin-left: 8px; font-size: 12.5px; }
+.recorrido { list-style: none; margin: 6px 0 4px; padding: 0 0 0 4px; }
+.recorrido li { display: grid; grid-template-columns: 48px 26px 1fr; align-items: start; gap: 6px; padding: 5px 8px; border-left: 3px solid var(--c-borde, #d8d2c6); background: var(--c-fondo, transparent); margin-bottom: 3px; border-radius: 0 6px 6px 0; }
+.recorrido time { font-size: 12px; color: var(--body-quiet-color); padding-top: 1px; font-variant-numeric: tabular-nums; }
+.recorrido small { display: block; color: var(--body-quiet-color); margin-top: 2px; }
+.recorrido-etiqueta { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--c-texto, var(--body-quiet-color)); margin-right: 4px; }
+.tipo-visita { --c-borde: #d8d2c6; }
+.tipo-busqueda { --c-borde: #3b7ea1; --c-fondo: #eef5f9; --c-texto: #2c6584; }
+.tipo-producto { --c-borde: #8b5e3c; --c-fondo: #f7f1ec; --c-texto: #7a5033; }
+.tipo-chat { --c-borde: #ef6c1a; --c-fondo: #fdf3ea; --c-texto: #b4500f; }
+.tipo-favorito { --c-borde: #c2410c; --c-fondo: #fdeeee; --c-texto: #a3271b; }
+.tipo-lista { --c-borde: #167a3e; --c-fondo: #eef7f0; --c-texto: #167a3e; }
+.tipo-contraoferta { --c-borde: #7c4dbd; --c-fondo: #f3effa; --c-texto: #5f3a96; }
+.tipo-compra { --c-borde: #0f4a30; --c-fondo: #e3f3e8; --c-texto: #0f4a30; font-weight: 600; }
+.ficha-chat { border-top: 1px solid var(--border-color); padding: 8px 0; }
+.ficha-chat summary { cursor: pointer; }
+.ficha-chat summary small { color: var(--body-quiet-color); margin-left: 8px; }
+.ficha-chat ul { list-style: none; padding: 6px 0 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.ficha-chat li { max-width: 80%; padding: 7px 11px; border-radius: 10px; background: #f3efe7; }
+.ficha-chat li.del-comprador { align-self: flex-end; background: #e3f3e8; }
+.ficha-chat li time { display: block; font-size: 11px; color: var(--body-quiet-color); }
+.ficha-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.ficha-chips span { padding: 3px 10px; border-radius: 999px; background: #fdeeee; font-size: 12.5px; }
+.ficha-compra { border-top: 1px solid var(--border-color); padding: 10px 0; }
+.ficha-compra header { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.ficha-compra header span { color: var(--body-quiet-color); }
+.tablero .sello.estado-rechazada { background: #fdecea; color: #b42318; }
+.tablero .sello.estado-pendiente { background: #fff7de; color: #8a6200; }
+.tablero-ayuda { background: #eef7f0; border: 1px solid #cfe6d6; border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; color: var(--body-fg); }
+.enlace-ficha { font-weight: 600; }
