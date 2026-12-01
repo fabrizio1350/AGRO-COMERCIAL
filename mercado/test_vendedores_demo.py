@@ -37,3 +37,9 @@ class VendedoresDemoTests(TestCase):
         call_command('crear_vendedores_demo', '--borrar', stdout=open('/dev/null', 'w'))
         self.assertEqual(Producto.objects.count(), 0)
         self.assertFalse(User.objects.filter(username__startswith='demo_').exists())
+
+    def test_todos_en_el_senor_de_huanca(self):
+        from mercado.models import Puesto
+        puestos = Puesto.objects.filter(vendedor__username__startswith='demo_')
+        self.assertEqual(puestos.count(), 10)
+        self.assertEqual(set(puestos.values_list('mercado__nombre', flat=True)), {'Mercado Mayorista Señor de Huanca'})
