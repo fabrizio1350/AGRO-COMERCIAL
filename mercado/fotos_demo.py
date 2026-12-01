@@ -39,7 +39,6 @@ _FOTOS = {
     'papa_huancayo_5': ('f/fb/Mercado_Modelo_de_Huancayo_Peru-_Solanum_tuberosum_varieties_V.jpg', 'Mercado Modelo de Huancayo: variedades de papa V', 'CC BY 4.0', 'Thayne Tuason'),
     'maiz_morado_mercado': ('8/89/Peruvian_Maiz_Morado_%28Purple_Corn%29.jpg', 'Peruvian Maiz Morado (Purple Corn)', 'CC BY-SA 4.0', 'Richard H. Moore'),
     'palta_pucallpa': ('b/bc/Mercado_Minorista_de_Pucallpa_verduras.jpg', 'Mercado Minorista de Pucallpa verduras', 'CC BY-SA 4.0', 'Aulaverde'),
-    'mandarinas_caqueta': ('2/24/12_mandarinas.jpg', '12 mandarinas', 'CC BY-SA 4.0', 'Rdrg109'),
     'platano_tarapoto': ('9/9e/Parada_de_Pl%C3%A0tans_al_Mercado_N%C3%BAmero_3_de_Tarapoto.jpg', 'Parada de plátanos en el Mercado N.º 3 de Tarapoto', 'CC BY-SA 4.0', 'Pitxiquin'),
     'papa_huancayo_3': ('9/9b/Mercado_Modelo_de_Huancayo_Peru-_Solanum_tuberosum_varieties_III.jpg', 'Mercado Modelo de Huancayo: variedades de papa III', 'CC BY 4.0', 'Thayne Tuason'),
     'tomate_punata': ('e/e7/Tomates%2C_mercado_de_Punata.jpg', 'Tomates, mercado de Punata', 'CC BY-SA 4.0', 'Sofimorenov'),
@@ -55,7 +54,6 @@ _FOTOS = {
     'aji_lamas': ('4/47/Aj%C3%AD_escabeche_en_el_mercado_de_Lamas.jpg', 'Ají escabeche en el mercado de Lamas', 'CC BY-SA 4.0', 'Kristi Denby/Archivo Centro Takiwasi'),
     'huevos_juliaca': ('7/71/Maples_con_huevos_frescos_para_venta.jpg', 'Maples con huevos frescos para venta', 'CC BY-SA 4.0', 'Alderman roku'),
     'limon_lamas': ('8/8f/Limones_en_el_mercado_de_Lamas.jpg', 'Limones en el mercado de Lamas', 'CC BY-SA 4.0', 'Kristi Denby/Archivo Centro Takiwasi'),
-    'palta_caqueta': ('e/ef/3_paltas.jpg', '3 paltas', 'CC BY-SA 4.0', 'Rdrg109'),
     'higos_tejar': ('6/67/Higos_a_la_venta_en_El_Tejar%2C_La_Paz.jpg', 'Higos a la venta en El Tejar, La Paz', 'CC BY-SA 4.0', 'Carli WMBO'),
 }
 
