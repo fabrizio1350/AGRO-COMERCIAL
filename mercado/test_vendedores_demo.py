@@ -1,0 +1,39 @@
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.contrib.auth.models import User
+
+from mercado.models import Producto
+
+
+@override_settings(VERIFICACION_OBLIGATORIA=True)
+class VendedoresDemoTests(TestCase):
+    def setUp(self):
+        call_command('crear_vendedores_demo', stdout=open('/dev/null', 'w'))
+
+    def test_crea_10_vendedores_con_3_ofertas(self):
+        self.assertEqual(User.objects.filter(username__startswith='demo_', perfil__es_demo=True).count(), 10)
+        self.assertEqual(Producto.objects.publicados().count(), 30)
+        self.assertEqual(Producto.objects.ofertas_premium().count(), 10)
+        self.assertEqual(Producto.objects.ofertas_activas().filter(tipo_oferta='NORMAL').count(), 20)
+
+    def test_se_ven_sin_insignia_ni_sitemap(self):
+        respuesta = self.client.get('/catalogo/')
+        self.assertEqual(respuesta.context['total_resultados'], 30)
+        self.assertNotContains(respuesta, 'Puesto verificado')
+        self.assertEqual(self.client.get('/ofertas/').context['total_resultados'], 10)
+        producto = Producto.objects.get(nombre='Tomate italiano')
+        ficha = self.client.get(f'/producto/{producto.id}/')
+        self.assertContains(ficha, 'Tomate italiano')
+        self.assertNotContains(ficha, 'Puesto verificado')
+        self.assertEqual(self.client.get('/').status_code, 200)
+        self.assertNotContains(self.client.get('/sitemap.xml'), '/producto/')
+
+    def test_no_pueden_iniciar_sesion(self):
+        self.assertFalse(User.objects.get(username='demo_rosa').has_usable_password())
+
+    def test_repetir_no_duplica_y_borrar_limpia(self):
+        call_command('crear_vendedores_demo', stdout=open('/dev/null', 'w'))
+        self.assertEqual(Producto.objects.count(), 30)
+        call_command('crear_vendedores_demo', '--borrar', stdout=open('/dev/null', 'w'))
+        self.assertEqual(Producto.objects.count(), 0)
+        self.assertFalse(User.objects.filter(username__startswith='demo_').exists())
