@@ -19,6 +19,14 @@ class PruebasElegirMercado(TestCase):
         self.assertContains(pagina, 'Mercado San Camilo')
         self.assertContains(pagina, '<optgroup label="Cerro Colorado">')
 
+    def test_senor_de_huanca_lleva_su_punto_en_el_mapa(self):
+        huanca = Mercado.objects.get(nombre='Mercado Mayorista Señor de Huanca')
+        self.assertEqual(huanca.direccion, 'Vía de Evitamiento 04014')
+        pagina = self.client.get(reverse('configurar_puesto'))
+        self.assertContains(pagina, 'id="puntosMercados"')
+        self.assertContains(pagina, '"lat": -16.378632')
+        self.assertContains(pagina, 'V\\u00eda de Evitamiento 04014, Cerro Colorado, Arequipa')
+
     def test_elegir_mercado_pone_su_nombre(self):
         camilo = Mercado.objects.get(nombre='Mercado San Camilo')
         self.client.post(reverse('configurar_puesto'), {**self.datos, 'mercado_elegido': str(camilo.pk), 'nombre': 'otro texto'})
