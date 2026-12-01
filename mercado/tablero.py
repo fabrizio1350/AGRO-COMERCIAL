@@ -2,6 +2,7 @@
 Paneles (dashboards) del administrador:
 - Panel general: como va toda la pagina (vendedores, productos, ofertas y lo que pasa cada dia).
 - Panel de compradores: lo que hace cada comprador (consultas por chat, favoritos, listas, contraofertas y compras).
+- Ficha del comprador: su recorrido por la web dia por dia, sus consultas, su lista y sus compras.
 Solo los ve el personal del admin (se registran con admin.site.admin_view en admin.py).
 """
 from datetime import timedelta
@@ -11,12 +12,12 @@ from django.contrib import admin
 from django.contrib.auth.models import User
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import ExtractHour, TruncDate
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from .models import (
     CompraTerminada, Conversacion, Favorito, ItemCarrito, Mensaje, OfertaNegociacion, PagoComision,
-    PerfilUsuario, Producto, Puesto, VentaPuesto,
+    PerfilUsuario, Producto, Puesto, VentaPuesto, VisitaPagina,
 )
 
 DIAS = 14
@@ -74,7 +75,7 @@ def panel_general(request):
     # Actividad diaria de toda la pagina (compradores y vendedores)
     actividad = _barras({
         'Productos publicados': _por_dia(Producto.objects.all(), 'fecha_publicacion', desde),
-        'Ventas marcadas': _por_dia(VentaPuesto.objects.all(), 'fecha', desde),
+        'Ventas': _por_dia(VentaPuesto.objects.all(), 'fecha', desde),
         'Mensajes': _por_dia(Mensaje.objects.all(), 'fecha', desde),
         'Favoritos': _por_dia(Favorito.objects.all(), 'fecha', desde),
         'Agregados a lista': _por_dia(ItemCarrito.objects.all(), 'fecha_agregado', desde),
@@ -162,15 +163,15 @@ def panel_compradores(request):
     totales = {clave: sum(f[clave] for f in filas) for clave in
                ('consultas', 'mensajes', 'favoritos', 'lista', 'contraofertas', 'compras')}
     tipos = _ranking([{'nombre': n, 'n': totales[c]} for n, c in (
-        ('Consultas por chat', 'consultas'), ('Mensajes enviados', 'mensajes'), ('Favoritos', 'favoritos'),
-        ('Agregados a su lista', 'lista'), ('Contraofertas', 'contraofertas'), ('Compras terminadas', 'compras'))], 'n', 6)
+        ('Abrir un chat con el vendedor', 'consultas'), ('Escribir mensajes', 'mensajes'), ('Guardar en favoritos', 'favoritos'),
+        ('Agregar a su lista', 'lista'), ('Pedir mejor precio', 'contraofertas'), ('Terminar una compra', 'compras'))], 'n', 6)
 
     # Mensajes escritos por el comprador de cada chat (no las respuestas del vendedor)
     mensajes_compradores = Mensaje.objects.filter(autor=F('conversacion__comprador'))
     actividad = _barras({
-        'Consultas': _por_dia(mensajes_compradores, 'fecha', desde),
+        'Mensajes a vendedores': _por_dia(mensajes_compradores, 'fecha', desde),
         'Favoritos': _por_dia(Favorito.objects.all(), 'fecha', desde),
-        'Listas': _por_dia(ItemCarrito.objects.all(), 'fecha_agregado', desde),
+        'Agregados a su lista': _por_dia(ItemCarrito.objects.all(), 'fecha_agregado', desde),
         'Compras': _por_dia(CompraTerminada.objects.all(), 'fecha', desde),
     }, dias)
 
@@ -194,3 +195,97 @@ def panel_compradores(request):
         'gastado': sum((f['gastado'] for f in filas), Decimal('0')),
     })
 
+
+
+# Como se ve cada tipo de accion en el recorrido del comprador (clase de color e icono de texto)
+TIPOS = {
+    'visita': ('Miró', '👀'), 'busqueda': ('Buscó', '🔎'), 'producto': ('Vio un producto', '🥔'),
+    'chat': ('Consultó', '💬'), 'favorito': ('Favorito', '❤️'), 'lista': ('A su lista', '📝'),
+    'contraoferta': ('Pidió precio', '🤝'), 'compra': ('Compró', '🛍️'),
+}
+
+
+def ficha_comprador(request, usuario_id):
+    """Todo lo que hizo un comprador en la web: su recorrido dia por dia, sus consultas, su lista y sus compras."""
+    u = get_object_or_404(User.objects.select_related('perfil'), pk=usuario_id, is_staff=False)
+    visitas = VisitaPagina.objects.filter(usuario=u).select_related('producto')
+    charlas = (Conversacion.objects.filter(comprador=u).select_related('producto', 'vendedor__puesto')
+               .prefetch_related('mensajes__autor').order_by('-actualizada'))
+    favoritos = Favorito.objects.filter(usuario=u).select_related('producto__productor__puesto').order_by('-fecha')
+    lista = ItemCarrito.objects.filter(comprador=u).select_related('producto__productor__puesto').order_by('-fecha_agregado')
+    contraofertas = OfertaNegociacion.objects.filter(comprador=u).select_related('producto__productor').order_by('-fecha_oferta')
+    compras = (CompraTerminada.objects.filter(comprador=u)
+               .prefetch_related('ventas__producto', 'ventas__vendedor__puesto').order_by('-fecha'))
+
+    # Una sola linea de tiempo con todo lo que hizo
+    eventos = []
+    for v in visitas:
+        tipo = 'busqueda' if v.busqueda else 'producto' if v.producto_id else 'visita'
+        eventos.append((v.fecha, tipo, v.titulo, ''))
+    for c in charlas:
+        primera = next((m for m in c.mensajes.all() if m.autor_id == u.id), None)
+        if primera:
+            eventos.append((primera.fecha, 'chat', f'Le preguntó a {_nombre(c.vendedor)} por {c.producto.nombre}',
+                            f'“{primera.texto}”'))
+    for f in favoritos:
+        eventos.append((f.fecha, 'favorito', f'Guardó {f.producto.nombre} en sus favoritos', ''))
+    for i in lista:
+        eventos.append((i.fecha_agregado, 'lista', f'Agregó {i.cantidad} {i.producto.unidad_corta()} de {i.producto.nombre} a su lista', ''))
+    for o in contraofertas:
+        eventos.append((o.fecha_oferta, 'contraoferta',
+                        f'Ofreció S/ {o.precio_unitario_ofrecido} por {o.producto.nombre} ({o.cantidad} {o.producto.unidad_corta()})',
+                        f'Respuesta: {o.get_estado_display().lower()}'))
+    for c in compras:
+        eventos.append((c.fecha, 'compra', f'Terminó su compra: {c.productos} productos en {c.puestos} puestos por S/ {c.total}', ''))
+    eventos.sort(key=lambda e: e[0])
+
+    dias = {}
+    for fecha, tipo, texto, extra in eventos:
+        local = timezone.localtime(fecha)
+        dias.setdefault(local.date(), []).append({
+            'hora': local, 'tipo': tipo, 'etiqueta': TIPOS[tipo][0], 'icono': TIPOS[tipo][1],
+            'texto': texto, 'extra': extra})
+    recorrido = [{'dia': d, 'eventos': ev, 'resumen': _resumen_dia(ev)} for d, ev in sorted(dias.items(), reverse=True)]
+
+    busquedas = _ranking([{'nombre': f['busqueda'], 'n': f['n']} for f in
+                          visitas.exclude(busqueda='').values('busqueda').annotate(n=Count('id'))], 'n', 8)
+    mas_vistos = _ranking([{'nombre': f['producto__nombre'], 'n': f['n']} for f in
+                           visitas.filter(producto__isnull=False).values('producto__nombre').annotate(n=Count('id'))], 'n', 8)
+
+    gastado = compras.aggregate(t=Sum('total'))['t'] or Decimal('0')
+    tarjetas = [
+        (visitas.count(), 'Páginas que abrió'), (visitas.exclude(busqueda='').count(), 'Búsquedas'),
+        (charlas.count(), 'Consultas a vendedores'), (favoritos.count(), 'Favoritos'),
+        (lista.count(), 'Productos en su lista'), (contraofertas.count(), 'Pidió mejor precio'),
+        (compras.count(), 'Compras terminadas'),
+    ]
+    return render(request, 'admin/tablero_comprador.html', {
+        **admin.site.each_context(request), 'title': f'Ficha de {_nombre(u)}',
+        'comprador': u, 'nombre': _nombre(u), 'zona': getattr(getattr(u, 'perfil', None), 'ubicacion', ''),
+        'tarjetas': tarjetas, 'gastado': gastado, 'recorrido': recorrido, 'tipos': TIPOS,
+        'busquedas': busquedas, 'mas_vistos': mas_vistos, 'charlas': charlas, 'favoritos': favoritos,
+        'lista': lista, 'contraofertas': contraofertas, 'compras': compras,
+        'ultima': eventos[-1][0] if eventos else None,
+    })
+
+
+def _nombre(usuario):
+    return usuario.get_full_name() or usuario.username
+
+
+def _resumen_dia(eventos):
+    """'Abrió 12 páginas · 2 búsquedas · 1 compra' para el titulo de cada dia."""
+    cuenta = {}
+    for e in eventos:
+        cuenta[e['tipo']] = cuenta.get(e['tipo'], 0) + 1
+    partes = []
+    paginas = cuenta.get('visita', 0) + cuenta.get('producto', 0) + cuenta.get('busqueda', 0)
+    if paginas:
+        partes.append(f"abrió {paginas} página{'s' if paginas != 1 else ''}")
+    for tipo, uno, varios in (('chat', 'consulta', 'consultas'), ('favorito', 'favorito', 'favoritos'),
+                              ('lista', 'a su lista', 'a su lista'), ('contraoferta', 'pidió precio', 'pidió precio'),
+                              ('compra', 'compra', 'compras')):
+        n = cuenta.get(tipo, 0)
+        if n:
+            partes.append(f'{n} {uno if n == 1 else varios}')
+    return ' · '.join(partes).capitalize()
