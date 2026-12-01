@@ -8,7 +8,9 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Categoria, CompraTerminada, ItemCarrito, Notificacion, PagoComision, PerfilUsuario, Producto, Puesto
+from .models import (
+    Categoria, CompraTerminada, ItemCarrito, Notificacion, PagoComision, PerfilUsuario, Producto, Puesto, VentaPuesto,
+)
 
 
 # Estos tests prueban el pago por Yape: sin token de Mercado Pago aunque el .env del servidor lo tenga
@@ -192,9 +194,12 @@ class TerminarCompraTests(Base):
         compra = CompraTerminada.objects.get()
         self.assertEqual((compra.total, compra.productos, compra.puestos), (Decimal('15.00'), 2, 2))
         self.assertEqual(sorted(i['nombre'] for g in compra.detalle for i in g['items']), ['Mango', 'Papa'])
-        # No toca el stock: eso lo marca el vendedor en su puesto
+        # Queda como venta de cada vendedor y baja su stock
         self.papa.refresh_from_db()
-        self.assertEqual(self.papa.stock, 8)
+        self.assertEqual(self.papa.stock, 6)
+        self.assertEqual(VentaPuesto.objects.filter(compra=compra).count(), 2)
+        venta = VentaPuesto.objects.get(producto=self.papa)
+        self.assertEqual((venta.vendedor, venta.cantidad), (self.vendedor, 2))
         # Con la lista vacia no crea otra compra
         self.client.post(reverse('terminar_compra'))
         self.assertEqual(CompraTerminada.objects.count(), 1)
