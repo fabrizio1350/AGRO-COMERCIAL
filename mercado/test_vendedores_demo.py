@@ -11,7 +11,7 @@ class VendedoresDemoTests(TestCase):
         call_command('crear_vendedores_demo', stdout=open('/dev/null', 'w'))
 
     def test_crea_10_vendedores_con_3_ofertas(self):
-        self.assertEqual(User.objects.filter(username__startswith='demo_', perfil__es_demo=True).count(), 10)
+        self.assertEqual(User.objects.filter(username__startswith='demo_', perfil__rol='PRODUCTOR', perfil__es_demo=True).count(), 10)
         self.assertGreaterEqual(Producto.objects.publicados().count(), 15)
         self.assertEqual(Producto.objects.ofertas_premium().count(), 10)
         # Solo fotos de mercado guardadas en el proyecto
@@ -55,3 +55,54 @@ class VendedoresDemoTests(TestCase):
         self.assertGreater(len({f.date() for f in fechas}), 4)
         for p in Producto.objects.all():
             self.assertEqual(p.fecha_vencimiento - p.fecha_publicacion, timedelta(days=30))
+
+
+@override_settings(VERIFICACION_OBLIGATORIA=True)
+class PanelesAdminTests(TestCase):
+    def setUp(self):
+        call_command('crear_vendedores_demo', stdout=open('/dev/null', 'w'))
+        self.admin = User.objects.create_superuser('jefe', 'jefe@example.com', 'clave-larga-123')
+
+    def test_crea_12_compradores_con_actividad(self):
+        from mercado.models import Conversacion, Favorito, Mensaje, VentaPuesto
+        compradores = User.objects.filter(username__startswith='demo_comp_', perfil__es_demo=True)
+        self.assertEqual(compradores.count(), 12)
+        self.assertFalse(any(u.has_usable_password() for u in compradores))
+        self.assertGreater(Conversacion.objects.count(), 20)
+        self.assertGreater(Favorito.objects.count(), 40)
+        self.assertTrue(VentaPuesto.objects.exists())
+        # Nada en el futuro
+        from django.utils import timezone
+        self.assertFalse(Mensaje.objects.filter(fecha__gt=timezone.now()).exists())
+
+    def test_repetir_no_duplica_interacciones(self):
+        from mercado.models import Conversacion, Favorito
+        antes = (Conversacion.objects.count(), Favorito.objects.count())
+        call_command('crear_vendedores_demo', stdout=open('/dev/null', 'w'))
+        self.assertEqual((Conversacion.objects.count(), Favorito.objects.count()), antes)
+
+    def test_paneles_para_el_admin(self):
+        from django.conf import settings
+        self.client.force_login(self.admin)
+        base = '/' + settings.ADMIN_URL
+        general = self.client.get(base + 'panel/')
+        self.assertContains(general, 'Actividad de la página por día')
+        self.assertContains(general, 'Interacciones de los vendedores')
+        self.assertContains(general, 'Rosa Quispe')
+        compradores = self.client.get(base + 'panel/compradores/')
+        self.assertContains(compradores, 'Compradores con más interacciones')
+        self.assertContains(compradores, 'Andrea Paredes')
+        self.assertContains(compradores, 'preguntó por')
+        self.assertContains(self.client.get(base), 'Interacciones de los compradores')
+
+    def test_paneles_cerrados_para_otros(self):
+        from django.conf import settings
+        base = '/' + settings.ADMIN_URL
+        self.assertNotEqual(self.client.get(base + 'panel/').status_code, 200)
+        comprador = User.objects.create_user('curioso', password='clave-larga-123')
+        self.client.force_login(comprador)
+        self.assertEqual(self.client.get(base + 'panel/compradores/').status_code, 404)
+
+    def test_borrar_quita_tambien_compradores(self):
+        call_command('crear_vendedores_demo', '--borrar', stdout=open('/dev/null', 'w'))
+        self.assertFalse(User.objects.filter(username__startswith='demo_').exists())
