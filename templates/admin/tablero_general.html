@@ -54,16 +54,16 @@
         <h2>Interacciones de los vendedores <small>últimos {{ dias }} días en ventas</small></h2>
         <div class="tablero-tabla">
         <table>
-            <thead><tr><th>Vendedor</th><th>Puesto</th><th>Productos</th><th title="Ventas en el puesto y compras hechas desde la web">Ventas</th><th>Consultas recibidas</th><th>Respuestas</th><th>Favoritos recibidos</th><th>Actividad</th></tr></thead>
+            <thead><tr><th>Vendedor</th><th>Puesto</th><th>Productos</th><th title="Ventas en el puesto y compras hechas desde la web">Ventas</th><th>Consultas recibidas</th><th>Respuestas</th><th>Favoritos recibidos</th><th title="Productos suyos que hay ahora en listas de compradores">En listas de compra</th><th>Actividad</th></tr></thead>
             <tbody>
             {% for v in vendedores %}
             <tr>
                 <td>{{ v.nombre }}{% if v.verificado %} <span class="sello">Verificado</span>{% endif %}</td>
                 <td>{{ v.puesto }}{% if v.numero %} · {{ v.numero }}{% endif %}</td>
-                <td>{{ v.productos }}</td><td>{{ v.ventas }}</td><td>{{ v.chats }}</td><td>{{ v.respuestas }}</td><td>{{ v.favoritos }}</td>
+                <td>{{ v.productos }}</td><td>{{ v.ventas }}</td><td>{{ v.chats }}</td><td>{{ v.respuestas }}</td><td>{{ v.favoritos }}</td><td>{{ v.en_listas }}</td>
                 <td class="celda-barra"><span class="barra"><span style="width:{{ v.ancho }}%"></span></span>{{ v.interacciones }}</td>
             </tr>
-            {% empty %}<tr><td colspan="8" class="vacio">Todavía no hay vendedores con puesto.</td></tr>{% endfor %}
+            {% empty %}<tr><td colspan="9" class="vacio">Todavía no hay vendedores con puesto.</td></tr>{% endfor %}
             </tbody>
         </table>
         </div>
