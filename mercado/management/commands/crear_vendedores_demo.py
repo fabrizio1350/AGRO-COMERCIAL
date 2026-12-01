@@ -1,5 +1,5 @@
 """
-Crea 10 vendedores de ejemplo en mercados de Arequipa para mostrar la web como si estuviera en uso.
+Crea 10 vendedores de ejemplo en el Mercado Mayorista Señor de Huanca (Cerro Colorado) para mostrar la web como si estuviera en uso.
 Cada uno tiene sus 3 ofertas gratis (1 premium y 2 normales). Solo fotos de productos, sin personas.
 
 Uso:
@@ -28,7 +28,9 @@ TUBERCULOS = 'Tubérculos y Raíces'
 GRANOS = 'Granos y Cereales'
 AJIES = 'Ajíes, Rocotos y Condimentos'
 SECOS = 'Frutos Secos y Deshidratados'
-IMG = '/static/imagenes/'
+IMG = settings.STATIC_URL + 'imagenes/'  # en la VPS es /estaticos/
+# Todos los vendedores de ejemplo atienden en este mercado
+HUANCA = 'Mercado Mayorista Señor de Huanca'
 
 
 def prod(nombre, categoria, precio, oferta, unidad, stock, imagen, descripcion, dias=0):
@@ -39,8 +41,8 @@ def prod(nombre, categoria, precio, oferta, unidad, stock, imagen, descripcion, 
 # El primer producto de cada vendedor es su oferta premium; los otros dos, sus ofertas normales.
 VENDEDORES = [
     dict(usuario='demo_rosa', nombre='Rosa', apellido='Quispe', negocio='Verduras Rosita',
-         mercado='Mercado San Camilo', numero='112', referencia='Pasillo de verduras',
-         lat='-16.401750', lng='-71.533180', foto='tomate.jpg', tarjeta=False,
+         mercado=HUANCA, numero='112', referencia='Nave de verduras',
+         lat='-16.372000', lng='-71.548000', foto='tomate.jpg', tarjeta=False,
          productos=[
              prod('Tomate italiano', HORTALIZAS, '3.50', '2.80', 'KG', 35, IMG + 'tomate.jpg',
                   'Tomate firme y maduro, para ensalada y salsa.'),
@@ -50,8 +52,8 @@ VENDEDORES = [
                   'Cebolla roja arequipeña, firme y de buen tamaño.', 3),
          ]),
     dict(usuario='demo_julian', nombre='Julián', apellido='Condori', negocio='Granos Don Julián',
-         mercado='Mercado San Camilo', numero='48', referencia='Zona de abarrotes y granos',
-         lat='-16.401420', lng='-71.532760', foto='quinua_blanca.jpg', tarjeta=True,
+         mercado=HUANCA, numero='48', referencia='Nave de abarrotes y granos',
+         lat='-16.372120', lng='-71.548000', foto='quinua_blanca.jpg', tarjeta=True,
          productos=[
              prod('Quinua blanca', GRANOS, '12.00', '9.90', 'KG', 25, IMG + 'quinua_blanca.jpg',
                   'Quinua lavada y lista para cocinar.', 8),
@@ -61,8 +63,8 @@ VENDEDORES = [
                   'Maíz morado para la chicha y la mazamorra.', 10),
          ]),
     dict(usuario='demo_hugo', nombre='Hugo', apellido='Valdivia', negocio='Frutas Hugo',
-         mercado='Mercado 4 de Agosto', numero='305', referencia='Nave de frutas',
-         lat='-16.423650', lng='-71.520790', foto='palta_hass.jpg', tarjeta=True,
+         mercado=HUANCA, numero='305', referencia='Nave de frutas',
+         lat='-16.372240', lng='-71.548000', foto='palta_hass.jpg', tarjeta=True,
          productos=[
              prod('Palta fuerte', FRUTAS, '8.00', '6.50', 'KG', 18, IMG + 'palta_hass.jpg',
                   'Palta cremosa, madura para hoy y mañana.', 2),
@@ -72,8 +74,8 @@ VENDEDORES = [
                   'Plátano maduro y dulce.', 2),
          ]),
     dict(usuario='demo_marisol', nombre='Marisol', apellido='Flores', negocio='Puesto Marisol',
-         mercado='Mercado Mayorista Metropolitano Río Seco', numero='17', referencia='Al lado de las juguerías',
-         lat='-16.360800', lng='-71.567900', foto='papa_amarilla.jpg', tarjeta=False,
+         mercado=HUANCA, numero='17', referencia='Nave de tubérculos',
+         lat='-16.372360', lng='-71.548000', foto='papa_amarilla.jpg', tarjeta=False,
          productos=[
              prod('Papa amarilla', TUBERCULOS, '4.50', '3.60', 'KG', 30, IMG + 'papa_amarilla.jpg',
                   'Papa amarilla para causa y frituras.', 5),
@@ -83,8 +85,8 @@ VENDEDORES = [
                   'Choclo tierno para sancochado y humitas.', 1),
          ]),
     dict(usuario='demo_elena', nombre='Elena', apellido='Huamaní', negocio='Frutería Elena',
-         mercado='Mercado San Camilo', numero='201', referencia='Nave de frutas, segundo pasillo',
-         lat='-16.401980', lng='-71.533560', foto='mandarina.jpg', tarjeta=True,
+         mercado=HUANCA, numero='201', referencia='Nave de frutas',
+         lat='-16.372480', lng='-71.548000', foto='mandarina.jpg', tarjeta=True,
          productos=[
              prod('Mandarina sin pepa', FRUTAS, '5.00', '4.00', 'KG', 50, IMG + 'mandarina.jpg',
                   'Mandarina dulce, fácil de pelar.', 1),
@@ -94,8 +96,8 @@ VENDEDORES = [
                   'Manzana crocante.', 4),
          ]),
     dict(usuario='demo_teofilo', nombre='Teófilo', apellido='Mamani', negocio='Papas Don Teófilo',
-         mercado='Mercado Mayorista Señor de Huanca', numero='9', referencia='Nave de tubérculos',
-         lat='-16.372000', lng='-71.548000', foto='papa_amarilla.jpg', tarjeta=False,
+         mercado=HUANCA, numero='9', referencia='Nave de tubérculos',
+         lat='-16.372000', lng='-71.547850', foto='papa_amarilla.jpg', tarjeta=False,
          productos=[
              prod('Papa blanca por saco', TUBERCULOS, '2.20', '1.80', 'KG', 120, IMG + 'papa_amarilla.jpg',
                   'Papa blanca para el día a día. Por saco o por kilo.', 5),
@@ -105,8 +107,8 @@ VENDEDORES = [
                   'Habas tiernas para el chupe y la sarza.', 1),
          ]),
     dict(usuario='demo_carmen', nombre='Carmen', apellido='Ccama', negocio='Verduras Doña Carmen',
-         mercado='Mercado El Palomar', numero='56', referencia='Pasillo de verduras',
-         lat='-16.410900', lng='-71.528400', foto='zanahoria.jpg', tarjeta=False,
+         mercado=HUANCA, numero='56', referencia='Nave de verduras',
+         lat='-16.372120', lng='-71.547850', foto='zanahoria.jpg', tarjeta=False,
          productos=[
              prod('Brócoli', HORTALIZAS, '3.50', '2.80', 'KG', 20, foto('brocoli'),
                   'Brócoli verde y compacto.', 1),
@@ -116,8 +118,8 @@ VENDEDORES = [
                   'Zanahoria mediana, precio especial por cantidad.', 2),
          ]),
     dict(usuario='demo_justina', nombre='Justina', apellido='Huanca', negocio='Ajíes y Hierbas Justina',
-         mercado='Mercado San Camilo', numero='87', referencia='Pasillo de condimentos',
-         lat='-16.401600', lng='-71.533900', foto='tomate.jpg', tarjeta=False,
+         mercado=HUANCA, numero='87', referencia='Pasillo de condimentos',
+         lat='-16.372240', lng='-71.547850', foto='tomate.jpg', tarjeta=False,
          productos=[
              prod('Rocoto arequipeño', AJIES, '6.00', '5.00', 'KG', 20, foto('rocoto'),
                   'Rocoto carnoso para el rocoto relleno.', 1),
@@ -127,8 +129,8 @@ VENDEDORES = [
                   'Atado de huacatay fresco.'),
          ]),
     dict(usuario='demo_saturnino', nombre='Saturnino', apellido='Ccori', negocio='Granja Don Satu',
-         mercado='Mercado Mayorista Señor de Huanca', numero='44', referencia='Zona de lácteos y huevos',
-         lat='-16.372300', lng='-71.548400', foto='finca_productor.jpg', tarjeta=False,
+         mercado=HUANCA, numero='44', referencia='Zona de lácteos y huevos',
+         lat='-16.372360', lng='-71.547850', foto='finca_productor.jpg', tarjeta=False,
          productos=[
              prod('Queso fresco', 'Lácteos y Quesos', '18.00', '15.00', 'KG', 10, foto('queso'),
                   'Queso fresco del día, para el desayuno.'),
@@ -138,8 +140,8 @@ VENDEDORES = [
                   'Limón con bastante jugo.', 1),
          ]),
     dict(usuario='demo_rocio', nombre='Rocío', apellido='Turpo', negocio='Puesto Rocío',
-         mercado='Mercado Ciudad Mi Trabajo', numero='73', referencia='Zona de frutas secas',
-         lat='-16.430900', lng='-71.506600', foto='palta_hass.jpg', tarjeta=True,
+         mercado=HUANCA, numero='73', referencia='Nave de frutas secas',
+         lat='-16.372480', lng='-71.547850', foto='palta_hass.jpg', tarjeta=True,
          productos=[
              prod('Palta criolla', FRUTAS, '6.00', '4.50', 'KG', 15, IMG + 'palta_hass.jpg',
                   'Palta criolla madura.', 3),
