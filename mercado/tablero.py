@@ -92,10 +92,11 @@ def panel_general(request):
             'respuestas': Mensaje.objects.filter(autor=u, conversacion__vendedor=u).count(),
             'chats': Conversacion.objects.filter(vendedor=u).count(),
             'favoritos': Favorito.objects.filter(producto__productor=u).count(),
+            'en_listas': ItemCarrito.objects.filter(producto__productor=u).count(),
             'verificado': perfil.estado_verificacion == 'VERIFICADO',
         })
     for f in filas_vendedores:
-        f['interacciones'] = f['ventas'] + f['respuestas'] + f['chats'] + f['favoritos']
+        f['interacciones'] = f['ventas'] + f['respuestas'] + f['chats'] + f['favoritos'] + f['en_listas']
 
     # Productos con mas interes (favoritos + listas + chats)
     interes = (publicados.annotate(
