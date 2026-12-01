@@ -354,6 +354,25 @@ class MercadoAdmin(admin.ModelAdmin):
         return obj.puestos.count()
 
 
+from .models import VisitaPagina  # noqa: E402
+
+
+@admin.register(VisitaPagina)
+class VisitaPaginaAdmin(admin.ModelAdmin):
+    """Solo para consultar: el recorrido se ve mejor en la ficha de cada comprador (Panel > Compradores)."""
+    list_display = ('fecha', 'usuario', 'titulo', 'ruta')
+    list_filter = ('fecha',)
+    search_fields = ('usuario__username', 'usuario__first_name', 'titulo', 'busqueda')
+    date_hierarchy = 'fecha'
+    list_select_related = ('usuario',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 # Paneles (dashboards) dentro del admin: /<admin>/panel/ y /<admin>/panel/compradores/
 _urls_del_admin = admin.site.get_urls
 
@@ -363,6 +382,8 @@ def _urls_con_paneles():
     return [
         path('panel/', admin.site.admin_view(tablero.panel_general), name='panel_general'),
         path('panel/compradores/', admin.site.admin_view(tablero.panel_compradores), name='panel_compradores'),
+        path('panel/compradores/<int:usuario_id>/', admin.site.admin_view(tablero.ficha_comprador),
+             name='panel_comprador_detalle'),
     ] + _urls_del_admin()
 
 
