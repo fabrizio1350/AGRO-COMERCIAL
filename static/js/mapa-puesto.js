@@ -313,6 +313,20 @@
         });
     }
 
+    // Al elegir un mercado con su punto conocido, el marcador va directo ahi (elegir-mercado.js)
+    var irA = null, pendiente = null;
+    document.addEventListener('mapa-puesto:ir', function (e) {
+        if (irA) irA(e.detail); else pendiente = e.detail;
+    });
+    function listoParaIr(mover) {
+        irA = function (d) {
+            detenerSeguimiento();
+            mover({ lat: d.lat, lng: d.lng }, true, true);
+            ponerDireccion(d.direccion);
+        };
+        if (pendiente) { irA(pendiente); pendiente = null; }
+    }
+
     // ---------------- Google Maps ----------------
     window.iniciarMapaPuesto = function () { cuandoSeVea(iniciarGoogle); };
     async function iniciarGoogle() {
@@ -327,13 +341,13 @@
         var geocoder = null;
         try { geocoder = new (await google.maps.importLibrary('geocoding')).Geocoder(); } catch (e) { geocoder = null; }
 
-        function mover(punto, acercar) {
+        function mover(punto, acercar, sinDireccion) {
             marcador.position = punto;
             marcador.map = mapa;
             mapa.panTo(punto);
             if (acercar) mapa.setZoom(18);
             guardar(punto);
-            if (geocoder) {
+            if (geocoder && !sinDireccion) {
                 geocoder.geocode({ location: punto }).then(function (r) {
                     if (r.results && r.results[0]) ponerDireccion(r.results[0].formatted_address);
                 }).catch(function () {});
@@ -346,6 +360,7 @@
             mover({ lat: typeof p.lat === 'function' ? p.lat() : p.lat, lng: typeof p.lng === 'function' ? p.lng() : p.lng });
         });
         botonUbicacion.addEventListener('click', function () { pedirUbicacion(function (p, primera) { mover(p, primera); }); });
+        listoParaIr(mover);
 
         // Buscador de lugares (Places API New); si no esta habilitada se queda el campo simple
         try {
@@ -395,7 +410,7 @@
                 .then(function (d) { if (d && d.display_name) ponerDireccion(d.display_name); })
                 .catch(function () {});
         }
-        function mover(punto, acercar) {
+        function mover(punto, acercar, sinDireccion) {
             if (!marcador) {
                 marcador = L.marker(punto, { draggable: true, title: 'Mi puesto' }).addTo(mapa);
                 marcador.on('dragend', function () { detenerSeguimiento(); var p = marcador.getLatLng(); guardar(p); direccionDe(p); });
@@ -404,7 +419,7 @@
             }
             mapa.setView(punto, acercar ? 18 : mapa.getZoom());
             guardar(punto);
-            direccionDe(punto);
+            if (!sinDireccion) direccionDe(punto);
         }
         if (inicio) { marcador = L.marker(inicio, { draggable: true }).addTo(mapa); marcador.on('dragend', function () { detenerSeguimiento(); var p = marcador.getLatLng(); guardar(p); direccionDe(p); }); }
         mapa.on('click', function (e) { detenerSeguimiento(); mover(e.latlng); });
@@ -414,6 +429,7 @@
             mover({ lat: lugar.lat, lng: lugar.lng }, true);
         });
         botonUbicacion.addEventListener('click', function () { pedirUbicacion(function (p, primera) { mover(p, primera); }); });
+        listoParaIr(mover);
         buscador.addEventListener('keydown', function (ev) {
             if (ev.key !== 'Enter') return;
             ev.preventDefault();
