@@ -7,27 +7,30 @@
         <a href="{% url 'admin:panel_compradores' %}" class="activa">Compradores</a>
     </nav>
 
+    <p class="tablero-ayuda">Aquí ves qué hacen las personas que entran a comprar: qué preguntan a los vendedores, qué guardan y qué compran.
+        <strong>Toca el nombre de un comprador</strong> para ver su ficha con todo su recorrido por la página.</p>
+
     <section class="tablero-tarjetas">
-        <div class="tablero-tarjeta"><strong>{{ filas|length }}</strong><span>Compradores activos</span></div>
-        <div class="tablero-tarjeta"><strong>{{ totales.consultas }}</strong><span>Consultas a vendedores</span></div>
-        <div class="tablero-tarjeta"><strong>{{ totales.mensajes }}</strong><span>Mensajes enviados</span></div>
-        <div class="tablero-tarjeta"><strong>{{ totales.favoritos }}</strong><span>Favoritos guardados</span></div>
-        <div class="tablero-tarjeta"><strong>{{ totales.lista }}</strong><span>Productos en listas</span></div>
-        <div class="tablero-tarjeta"><strong>{{ totales.contraofertas }}</strong><span>Contraofertas de precio</span></div>
+        <div class="tablero-tarjeta"><strong>{{ filas|length }}</strong><span>Compradores con actividad</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.consultas }}</strong><span>Chats con vendedores</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.mensajes }}</strong><span>Mensajes que escribieron</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.favoritos }}</strong><span>Productos en favoritos</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.lista }}</strong><span>Productos en su lista de compras</span></div>
+        <div class="tablero-tarjeta"><strong>{{ totales.contraofertas }}</strong><span>Veces que pidieron mejor precio</span></div>
         <div class="tablero-tarjeta"><strong>{{ totales.compras }}</strong><span>Compras terminadas</span></div>
-        <div class="tablero-tarjeta destacada"><strong>S/ {{ gastado|floatformat:2 }}</strong><span>Total de sus compras</span></div>
+        <div class="tablero-tarjeta destacada"><strong>S/ {{ gastado|floatformat:2 }}</strong><span>Total que compraron</span></div>
     </section>
 
     <section class="tablero-caja">
-        <h2>Compradores con más interacciones</h2>
+        <h2>¿Quién usa más la página? <small>toca un nombre para ver su ficha</small></h2>
         <div class="tablero-tabla">
         <table>
-            <thead><tr><th>#</th><th>Comprador</th><th>Zona</th><th>Consultas</th><th>Mensajes</th><th>Favoritos</th><th>En lista</th><th>Contraofertas</th><th>Compras</th><th>Gastó</th><th>Última actividad</th><th>Interacciones</th></tr></thead>
+            <thead><tr><th>#</th><th>Comprador</th><th>Dónde vive</th><th title="Chats que abrió con un vendedor">Chats</th><th title="Mensajes que escribió">Mensajes</th><th>Favoritos</th><th title="Productos que tiene ahora en su lista">En su lista</th><th title="Veces que pidió un precio más bajo">Pidió precio</th><th>Compras</th><th>Gastó</th><th>Última vez</th><th title="Suma de todo lo anterior">Actividad total</th></tr></thead>
             <tbody>
             {% for f in filas %}
             <tr>
                 <td>{{ forloop.counter }}</td>
-                <td><a href="{% url 'admin:auth_user_change' f.id %}">{{ f.nombre }}</a></td>
+                <td><a href="{% url 'admin:panel_comprador_detalle' f.id %}" class="enlace-ficha">{{ f.nombre }} <span aria-hidden="true">›</span></a></td>
                 <td>{{ f.zona|default:"—" }}</td>
                 <td>{{ f.consultas }}</td><td>{{ f.mensajes }}</td><td>{{ f.favoritos }}</td><td>{{ f.lista }}</td>
                 <td>{{ f.contraofertas }}</td><td>{{ f.compras }}</td><td>S/ {{ f.gastado|floatformat:2 }}</td>
@@ -41,7 +44,7 @@
     </section>
 
     <section class="tablero-caja">
-        <h2>Lo que hacen los compradores por día <small>últimos {{ dias }} días</small></h2>
+        <h2>Actividad de los compradores cada día <small>últimos {{ dias }} días</small></h2>
         <div class="tablero-leyenda">{% for nombre in leyenda %}<span><i class="serie-{{ forloop.counter }}"></i>{{ nombre }}</span>{% endfor %}</div>
         <div class="tablero-columnas" role="img" aria-label="Gráfico de interacciones de compradores por día">
             {% for fila in actividad %}
@@ -56,17 +59,17 @@
 
     <div class="tablero-dos">
         <section class="tablero-caja">
-            <h2>Tipo de interacción</h2>
+            <h2>¿Qué es lo que más hacen?</h2>
             {% for t in tipos %}
             <div class="barra-fila"><span class="etiqueta">{{ t.nombre }}</span><span class="barra"><span style="width:{{ t.ancho }}%"></span></span><b>{{ t.n }}</b></div>
             {% endfor %}
-            <h2 class="mt">Productos más consultados</h2>
+            <h2 class="mt">Productos por los que más preguntan</h2>
             {% for b in buscados %}
             <div class="barra-fila"><span class="etiqueta">{{ b.nombre }}</span><span class="barra naranja"><span style="width:{{ b.ancho }}%"></span></span><b>{{ b.n }}</b></div>
             {% empty %}<p class="vacio">Todavía no hay consultas.</p>{% endfor %}
         </section>
         <section class="tablero-caja">
-            <h2>¿A qué hora consultan? <small>hora de Lima</small></h2>
+            <h2>¿A qué hora escriben a los vendedores? <small>hora de Lima</small></h2>
             <div class="tablero-columnas horas" role="img" aria-label="Consultas por hora del día">
                 {% for h in por_hora %}
                 <div class="columna" title="{{ h.hora }}:00 · {{ h.n }} mensajes"><div class="pila"><span class="serie-2" style="height:{{ h.alto }}%"></span></div><small>{{ h.n }}</small><em>{{ h.hora }}h</em></div>
@@ -76,11 +79,11 @@
     </div>
 
     <section class="tablero-caja">
-        <h2>Últimas consultas de los compradores</h2>
+        <h2>Lo último que preguntaron</h2>
         <ul class="tablero-consultas">
             {% for m in consultas %}
             <li>
-                <div><strong>{{ m.autor.get_full_name|default:m.autor.username }}</strong> preguntó por <b>{{ m.conversacion.producto.nombre }}</b>
+                <div><strong><a href="{% url 'admin:panel_comprador_detalle' m.autor_id %}">{{ m.autor.get_full_name|default:m.autor.username }}</a></strong> preguntó por <b>{{ m.conversacion.producto.nombre }}</b>
                     <small>a {{ m.conversacion.vendedor.get_full_name|default:m.conversacion.vendedor.username }}{% if m.conversacion.vendedor.puesto %} · {{ m.conversacion.vendedor.puesto.nombre }}{% endif %}</small></div>
                 <p>“{{ m.texto|truncatechars:120 }}”</p>
                 <time>{{ m.fecha|date:"d/m H:i" }}</time>
