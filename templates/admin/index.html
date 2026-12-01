@@ -3,6 +3,16 @@
 
 {% block content %}
 {% pendientes_admin as pendientes %}
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+    <a href="{% url 'admin:panel_general' %}" style="flex:1 1 260px;padding:16px 18px;border-radius:10px;text-decoration:none;background:#167a3e;color:#fff;">
+        <strong style="display:block;font-size:17px;">Panel general de la página</strong>
+        <span style="font-size:13px;opacity:.9;">Vendedores, productos, ofertas, ventas y actividad por día.</span>
+    </a>
+    <a href="{% url 'admin:panel_compradores' %}" style="flex:1 1 260px;padding:16px 18px;border-radius:10px;text-decoration:none;background:#0f4a30;color:#fff;">
+        <strong style="display:block;font-size:17px;">Interacciones de los compradores</strong>
+        <span style="font-size:13px;opacity:.9;">Consultas, favoritos, listas, contraofertas y compras de cada comprador.</span>
+    </a>
+</div>
 <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
     <a href="{% url 'admin:mercado_pagocomision_changelist' %}?estado__exact=PENDIENTE" style="flex:1 1 260px;padding:16px 18px;border-radius:10px;text-decoration:none;border:2px solid {% if pendientes.pagos %}#ef6c1a{% else %}#bfe0c8{% endif %};background:{% if pendientes.pagos %}#fdf3ea{% else %}#eef7f0{% endif %};color:#1c2a21;">
         <strong style="display:block;font-size:28px;line-height:1.1;">{{ pendientes.pagos }}</strong>
