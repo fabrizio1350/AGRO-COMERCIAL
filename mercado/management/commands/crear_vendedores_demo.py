@@ -164,7 +164,7 @@ class Command(BaseCommand):
             puesto = self.crear_puesto(usuario, datos)
             nombres = []
             for orden, p in enumerate(datos['productos']):
-                Producto.objects.update_or_create(productor=usuario, nombre=p['nombre'], defaults=dict(
+                producto, _ = Producto.objects.update_or_create(productor=usuario, nombre=p['nombre'], defaults=dict(
                     categoria=Categoria.objects.get(nombre=p['categoria']),
                     descripcion=p['descripcion'],
                     precio=Decimal(p['precio']),
@@ -184,6 +184,14 @@ class Command(BaseCommand):
                     fecha_vencimiento=ahora + timedelta(days=30),
                     fecha_cosecha=timezone.localdate() - timedelta(days=p['dias']),
                 ))
+                # Como si se hubieran ido subiendo durante la ultima semana (entre 2 horas y 7 dias atras)
+                horas = 2 + (total + len(nombres)) * 53 % 166
+                publicado = ahora - timedelta(hours=horas, minutes=(horas * 17) % 60)
+                Producto.objects.filter(pk=producto.pk).update(
+                    fecha_publicacion=publicado, oferta_inicio=publicado,
+                    fecha_vencimiento=publicado + timedelta(days=30),
+                    stock_actualizado=max(publicado, ahora - timedelta(hours=horas % 20 + 1)),
+                )
                 nombres.append(p['nombre'])
             Producto.objects.filter(productor=usuario).exclude(nombre__in=nombres).delete()
             total += len(nombres)
