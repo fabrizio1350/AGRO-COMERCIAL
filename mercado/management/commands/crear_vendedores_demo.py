@@ -19,6 +19,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from mercado.compradores_demo import USUARIOS_COMPRADORES, crear_compradores
 from mercado.models import CATEGORIAS_AGRICOLAS, Categoria, Mercado, PerfilUsuario, Producto, Puesto
 
 HORTALIZAS = 'Hortalizas y Verduras'
@@ -139,7 +140,7 @@ USUARIOS_DEMO = [v['usuario'] for v in VENDEDORES]
 
 
 class Command(BaseCommand):
-    help = 'Crea (o borra con --borrar) 10 vendedores de ejemplo con 3 ofertas cada uno.'
+    help = 'Crea (o borra con --borrar) 10 vendedores y 12 compradores de ejemplo con su actividad.'
 
     def add_arguments(self, parser):
         parser.add_argument('--borrar', action='store_true', help='Elimina los vendedores de ejemplo y sus productos.')
@@ -148,10 +149,10 @@ class Command(BaseCommand):
     def handle(self, *args, **opciones):
         if opciones['borrar']:
             # Uno por uno para que tambien se borren las fotos guardadas (señales de limpieza)
-            usuarios = list(User.objects.filter(username__in=USUARIOS_DEMO, perfil__es_demo=True))
+            usuarios = list(User.objects.filter(username__in=USUARIOS_DEMO + USUARIOS_COMPRADORES, perfil__es_demo=True))
             for usuario in usuarios:
                 usuario.delete()
-            self.stdout.write(self.style.WARNING(f'Se eliminaron {len(usuarios)} vendedores de ejemplo.'))
+            self.stdout.write(self.style.WARNING(f'Se eliminaron {len(usuarios)} cuentas de ejemplo (vendedores y compradores).'))
             return
 
         for nombre, descripcion in CATEGORIAS_AGRICOLAS:
@@ -159,6 +160,7 @@ class Command(BaseCommand):
 
         ahora = timezone.now()
         total = 0
+        creados = []
         for datos in VENDEDORES:
             usuario = self.crear_usuario(datos)
             puesto = self.crear_puesto(usuario, datos)
@@ -193,11 +195,19 @@ class Command(BaseCommand):
                     stock_actualizado=max(publicado, ahora - timedelta(hours=horas % 20 + 1)),
                 )
                 nombres.append(p['nombre'])
+                creados.append(producto.pk)
             Producto.objects.filter(productor=usuario).exclude(nombre__in=nombres).delete()
             total += len(nombres)
 
+        # Compradores de ejemplo con su actividad de la semana (para los paneles del admin)
+        productos = Producto.objects.filter(pk__in=creados).select_related('productor__puesto')
+        n_compradores, cuenta = crear_compradores(productos, ahora)
+
         self.stdout.write(self.style.SUCCESS(
             f'Listo: {len(VENDEDORES)} vendedores y {total} ofertas (la primera de cada vendedor es premium). '
+            f'{n_compradores} compradores con {cuenta["chats"]} consultas, {cuenta["mensajes"]} mensajes, '
+            f'{cuenta["favoritos"]} favoritos, {cuenta["lista"]} en listas, {cuenta["contraofertas"]} contraofertas, '
+            f'{cuenta["compras"]} compras y {cuenta["ventas"]} ventas marcadas. '
             f'Para quitarlos: crear_vendedores_demo --borrar'
         ))
 
