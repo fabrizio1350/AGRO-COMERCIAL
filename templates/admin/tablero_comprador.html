@@ -1,0 +1,128 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> › <a href="{% url 'admin:panel_compradores' %}">Compradores</a> › {{ nombre }}</div>{% endblock %}
+{% block content %}
+<div class="tablero">
+    <nav class="tablero-pestanas">
+        <a href="{% url 'admin:panel_general' %}">Panel general</a>
+        <a href="{% url 'admin:panel_compradores' %}">Compradores</a>
+        <a href="#" class="activa" aria-current="page">{{ nombre }}</a>
+    </nav>
+
+    <section class="tablero-caja ficha-cabecera">
+        <div>
+            <h2>{{ nombre }}</h2>
+            <p>{% if zona %}Vive en {{ zona }}. {% endif %}Tiene cuenta desde el {{ comprador.date_joined|date:"j \d\e F \d\e Y" }}.
+               {% if ultima %}Su última actividad fue el {{ ultima|date:"l j \d\e F, H:i" }}.{% endif %}</p>
+        </div>
+        <a class="ficha-enlace" href="{% url 'admin:auth_user_change' comprador.id %}">Ver su cuenta</a>
+    </section>
+
+    <section class="tablero-tarjetas">
+        {% for n, texto in tarjetas %}<div class="tablero-tarjeta"><strong>{{ n }}</strong><span>{{ texto }}</span></div>{% endfor %}
+        <div class="tablero-tarjeta destacada"><strong>S/ {{ gastado|floatformat:2 }}</strong><span>Gastó en total</span></div>
+    </section>
+
+    <div class="tablero-dos">
+        <section class="tablero-caja">
+            <h2>Lo que más busca <small>lo que escribió en el buscador</small></h2>
+            {% for b in busquedas %}
+            <div class="barra-fila"><span class="etiqueta">«{{ b.nombre }}»</span><span class="barra"><span style="width:{{ b.ancho }}%"></span></span><b>{{ b.n }}</b></div>
+            {% empty %}<p class="vacio">No ha usado el buscador.</p>{% endfor %}
+        </section>
+        <section class="tablero-caja">
+            <h2>Productos que más miró <small>veces que abrió el producto</small></h2>
+            {% for b in mas_vistos %}
+            <div class="barra-fila"><span class="etiqueta">{{ b.nombre }}</span><span class="barra naranja"><span style="width:{{ b.ancho }}%"></span></span><b>{{ b.n }}</b></div>
+            {% empty %}<p class="vacio">Todavía no abrió ningún producto.</p>{% endfor %}
+        </section>
+    </div>
+
+    <section class="tablero-caja">
+        <h2>Cómo navegó por la página <small>día por día, de lo más reciente a lo más antiguo · hora de Lima</small></h2>
+        <div class="recorrido-leyenda">{% for clave, t in tipos.items %}<span class="tipo-{{ clave }}">{{ t.1 }} {{ t.0 }}</span>{% endfor %}</div>
+        {% for d in recorrido %}
+        <details class="recorrido-dia" {% if forloop.first %}open{% endif %}>
+            <summary><strong>{{ d.dia|date:"l j \d\e F"|capfirst }}</strong> <span>{{ d.resumen }}</span></summary>
+            <ol class="recorrido">
+                {% for e in d.eventos %}
+                <li class="tipo-{{ e.tipo }}">
+                    <time>{{ e.hora|date:"H:i" }}</time>
+                    <span class="recorrido-icono" aria-hidden="true">{{ e.icono }}</span>
+                    <div><span class="recorrido-etiqueta">{{ e.etiqueta }}</span> {{ e.texto }}{% if e.extra %}<small>{{ e.extra }}</small>{% endif %}</div>
+                </li>
+                {% endfor %}
+            </ol>
+        </details>
+        {% empty %}<p class="vacio">Todavía no hay actividad de este comprador.</p>{% endfor %}
+    </section>
+
+    <section class="tablero-caja">
+        <h2>Sus consultas a los vendedores <small>las conversaciones completas del chat</small></h2>
+        {% for c in charlas %}
+        <details class="ficha-chat">
+            <summary><strong>{{ c.producto.nombre }}</strong> con {{ c.vendedor.get_full_name|default:c.vendedor.username }}{% if c.vendedor.puesto %} · puesto {{ c.vendedor.puesto.numero }}{% endif %}
+                <small>{{ c.mensajes.all|length }} mensajes · {{ c.actualizada|date:"d/m H:i" }}</small></summary>
+            <ul>
+                {% for m in c.mensajes.all %}
+                <li class="{% if m.autor_id == comprador.id %}del-comprador{% else %}del-vendedor{% endif %}">
+                    <b>{% if m.autor_id == comprador.id %}{{ nombre }}{% else %}Vendedor{% endif %}</b> {{ m.texto }} <time>{{ m.fecha|date:"d/m H:i" }}</time>
+                </li>
+                {% endfor %}
+            </ul>
+        </details>
+        {% empty %}<p class="vacio">No ha escrito a ningún vendedor.</p>{% endfor %}
+    </section>
+
+    <div class="tablero-dos">
+        <section class="tablero-caja">
+            <h2>Lo que tiene ahora en su lista <small>todavía no lo compra</small></h2>
+            <div class="tablero-tabla"><table>
+                <thead><tr><th>Producto</th><th>Cantidad</th><th>Puesto</th><th>Desde</th></tr></thead>
+                <tbody>
+                {% for i in lista %}
+                <tr><td>{{ i.producto.nombre }}</td><td>{{ i.cantidad }} {{ i.producto.unidad_corta }}</td>
+                    <td>{{ i.producto.productor.get_full_name }}{% if i.producto.productor.puesto %} ({{ i.producto.productor.puesto.numero }}){% endif %}</td>
+                    <td>{{ i.fecha_agregado|date:"d/m H:i" }}</td></tr>
+                {% empty %}<tr><td colspan="4" class="vacio">Su lista está vacía.</td></tr>{% endfor %}
+                </tbody>
+            </table></div>
+            <h2 class="mt">Sus favoritos</h2>
+            <p class="ficha-chips">{% for f in favoritos %}<span>{{ f.producto.nombre }}</span>{% empty %}<span class="vacio">No guardó favoritos.</span>{% endfor %}</p>
+        </section>
+        <section class="tablero-caja">
+            <h2>Pidió mejor precio <small>contraofertas al vendedor</small></h2>
+            <div class="tablero-tabla"><table>
+                <thead><tr><th>Producto</th><th>Ofreció</th><th>Cantidad</th><th>Respuesta</th></tr></thead>
+                <tbody>
+                {% for o in contraofertas %}
+                <tr><td>{{ o.producto.nombre }}</td><td>S/ {{ o.precio_unitario_ofrecido }} c/u</td><td>{{ o.cantidad }} {{ o.producto.unidad_corta }}</td>
+                    <td><span class="sello estado-{{ o.estado|lower }}">{{ o.get_estado_display }}</span></td></tr>
+                {% empty %}<tr><td colspan="4" class="vacio">No pidió descuentos.</td></tr>{% endfor %}
+                </tbody>
+            </table></div>
+        </section>
+    </div>
+
+    <section class="tablero-caja">
+        <h2>Sus compras <small>cada producto quedó como venta del vendedor y bajó su stock</small></h2>
+        {% for c in compras %}
+        <article class="ficha-compra">
+            <header><strong>{{ c.fecha|date:"l j \d\e F, H:i"|capfirst }}</strong><span>S/ {{ c.total|floatformat:2 }} · {{ c.productos }} productos en {{ c.puestos }} puesto{{ c.puestos|pluralize }}</span></header>
+            <div class="tablero-tabla"><table>
+                <thead><tr><th>Producto</th><th>Vendedor</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th><th>Stock del vendedor</th></tr></thead>
+                <tbody>
+                {% for v in c.ventas.all %}
+                <tr><td>{{ v.producto.nombre }}</td>
+                    <td>{{ v.vendedor.get_full_name|default:v.vendedor.username }}{% if v.vendedor.puesto %} · puesto {{ v.vendedor.puesto.numero }}{% endif %}</td>
+                    <td>{{ v.cantidad }} {{ v.producto.unidad_corta }}</td><td>S/ {{ v.precio_unitario }}</td><td>S/ {{ v.total|floatformat:2 }}</td>
+                    <td><span class="sello">Bajó {{ v.cantidad }}</span> quedan {{ v.producto.stock }}</td></tr>
+                {% empty %}
+                <tr><td colspan="6" class="vacio">Esta compra es de antes de que se registraran las ventas en el stock.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+        </article>
+        {% empty %}<p class="vacio">Todavía no terminó ninguna compra.</p>{% endfor %}
+    </section>
+</div>
+{% endblock %}
