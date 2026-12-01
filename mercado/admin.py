@@ -352,3 +352,18 @@ class MercadoAdmin(admin.ModelAdmin):
     @admin.display(description='Puestos')
     def total_puestos(self, obj):
         return obj.puestos.count()
+
+
+# Paneles (dashboards) dentro del admin: /<admin>/panel/ y /<admin>/panel/compradores/
+_urls_del_admin = admin.site.get_urls
+
+
+def _urls_con_paneles():
+    from . import tablero
+    return [
+        path('panel/', admin.site.admin_view(tablero.panel_general), name='panel_general'),
+        path('panel/compradores/', admin.site.admin_view(tablero.panel_compradores), name='panel_compradores'),
+    ] + _urls_del_admin()
+
+
+admin.site.get_urls = _urls_con_paneles
