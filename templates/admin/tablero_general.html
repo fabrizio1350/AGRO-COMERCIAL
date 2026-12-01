@@ -7,11 +7,13 @@
         <a href="{% url 'admin:panel_compradores' %}">Compradores</a>
     </nav>
 
+    <p class="tablero-ayuda">Un resumen de cómo va toda la página: cuántos vendedores y productos hay, qué se vende y qué hacen las personas cada día. Las ventas incluyen las que el vendedor marca en su puesto con «Vendí» y las compras que los compradores terminan desde la web.</p>
+
     <section class="tablero-tarjetas">
         {% for nombre, valor, icono in tarjetas %}
         <div class="tablero-tarjeta"><strong>{{ valor }}</strong><span>{{ nombre }}</span></div>
         {% endfor %}
-        <div class="tablero-tarjeta destacada"><strong>S/ {{ total_vendido|floatformat:2 }}</strong><span>Vendido en puestos ({{ vendido.n|default:0 }} ventas, últimos {{ dias }} días)</span></div>
+        <div class="tablero-tarjeta destacada"><strong>S/ {{ total_vendido|floatformat:2 }}</strong><span>Vendido en los puestos y por la web ({{ vendido.n|default:0 }} ventas, últimos {{ dias }} días)</span></div>
         <div class="tablero-tarjeta destacada"><strong>S/ {{ cobrado|floatformat:2 }}</strong><span>Cobrado por ofertas pagadas</span></div>
     </section>
 
@@ -52,7 +54,7 @@
         <h2>Interacciones de los vendedores <small>últimos {{ dias }} días en ventas</small></h2>
         <div class="tablero-tabla">
         <table>
-            <thead><tr><th>Vendedor</th><th>Puesto</th><th>Productos</th><th>Ventas marcadas</th><th>Consultas recibidas</th><th>Respuestas</th><th>Favoritos recibidos</th><th>Actividad</th></tr></thead>
+            <thead><tr><th>Vendedor</th><th>Puesto</th><th>Productos</th><th title="Ventas en el puesto y compras hechas desde la web">Ventas</th><th>Consultas recibidas</th><th>Respuestas</th><th>Favoritos recibidos</th><th>Actividad</th></tr></thead>
             <tbody>
             {% for v in vendedores %}
             <tr>
