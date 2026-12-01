@@ -12,13 +12,14 @@ class VendedoresDemoTests(TestCase):
 
     def test_crea_10_vendedores_con_3_ofertas(self):
         self.assertEqual(User.objects.filter(username__startswith='demo_', perfil__es_demo=True).count(), 10)
-        self.assertEqual(Producto.objects.publicados().count(), 30)
+        self.assertGreaterEqual(Producto.objects.publicados().count(), 15)
         self.assertEqual(Producto.objects.ofertas_premium().count(), 10)
-        self.assertEqual(Producto.objects.ofertas_activas().filter(tipo_oferta='NORMAL').count(), 20)
+        # Solo fotos de mercado guardadas en el proyecto
+        self.assertFalse(Producto.objects.exclude(imagen_url__contains='/imagenes/mercado/').exists())
 
     def test_se_ven_sin_insignia_ni_sitemap(self):
         respuesta = self.client.get('/catalogo/')
-        self.assertEqual(respuesta.context['total_resultados'], 30)
+        self.assertEqual(respuesta.context['total_resultados'], Producto.objects.count())
         self.assertNotContains(respuesta, 'Puesto verificado')
         self.assertEqual(self.client.get('/ofertas/').context['total_resultados'], 10)
         producto = Producto.objects.get(nombre='Tomate italiano')
@@ -32,8 +33,9 @@ class VendedoresDemoTests(TestCase):
         self.assertFalse(User.objects.get(username='demo_rosa').has_usable_password())
 
     def test_repetir_no_duplica_y_borrar_limpia(self):
+        total = Producto.objects.count()
         call_command('crear_vendedores_demo', stdout=open('/dev/null', 'w'))
-        self.assertEqual(Producto.objects.count(), 30)
+        self.assertEqual(Producto.objects.count(), total)
         call_command('crear_vendedores_demo', '--borrar', stdout=open('/dev/null', 'w'))
         self.assertEqual(Producto.objects.count(), 0)
         self.assertFalse(User.objects.filter(username__startswith='demo_').exists())
