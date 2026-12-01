@@ -41,7 +41,7 @@ def sitemap_xml(request):
         (reverse('informacion'), None, 'monthly', '0.5'),
         (reverse('registro'), None, 'monthly', '0.4'),
     ]
-    productos = Producto.objects.publicados().only('id', 'fecha_publicacion', 'stock_actualizado')
+    productos = Producto.objects.publicados().exclude(productor__perfil__es_demo=True).only('id', 'fecha_publicacion', 'stock_actualizado')
     vendedores = set()
     for producto in productos:
         fecha = producto.stock_actualizado or producto.fecha_publicacion
