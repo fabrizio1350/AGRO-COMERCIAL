@@ -90,6 +90,11 @@ class PuestoForm(forms.ModelForm):
         # No todos los puestos tienen numero o un mercado con nombre: nada de esto es obligatorio
         self.fields['nombre'].required = False
         self.mercados = {str(m.pk): m for m in Mercado.objects.filter(activo=True)}
+        # Mercados con su punto conocido: el mapa va directo ahi al elegirlos
+        self.puntos_mercados = {
+            pk: {'lat': float(m.latitud), 'lng': float(m.longitud), 'direccion': f'{m.direccion}, {m.distrito}, Arequipa'}
+            for pk, m in self.mercados.items() if m.latitud is not None and m.longitud is not None
+        }
         grupos = {}
         for m in self.mercados.values():
             grupos.setdefault(m.distrito, []).append((str(m.pk), m.nombre))
