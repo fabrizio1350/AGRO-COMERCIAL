@@ -1,0 +1,70 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> › Panel general</div>{% endblock %}
+{% block content %}
+<div class="tablero">
+    <nav class="tablero-pestanas">
+        <a href="{% url 'admin:panel_general' %}" class="activa">Panel general</a>
+        <a href="{% url 'admin:panel_compradores' %}">Compradores</a>
+    </nav>
+
+    <section class="tablero-tarjetas">
+        {% for nombre, valor, icono in tarjetas %}
+        <div class="tablero-tarjeta"><strong>{{ valor }}</strong><span>{{ nombre }}</span></div>
+        {% endfor %}
+        <div class="tablero-tarjeta destacada"><strong>S/ {{ total_vendido|floatformat:2 }}</strong><span>Vendido en puestos ({{ vendido.n|default:0 }} ventas, últimos {{ dias }} días)</span></div>
+        <div class="tablero-tarjeta destacada"><strong>S/ {{ cobrado|floatformat:2 }}</strong><span>Cobrado por ofertas pagadas</span></div>
+    </section>
+
+    <section class="tablero-caja">
+        <h2>Actividad de la página por día <small>últimos {{ dias }} días</small></h2>
+        <div class="tablero-leyenda">{% for nombre in leyenda %}<span><i class="serie-{{ forloop.counter }}"></i>{{ nombre }}</span>{% endfor %}</div>
+        <div class="tablero-columnas" role="img" aria-label="Gráfico de actividad diaria">
+            {% for fila in actividad %}
+            <div class="columna" title="{{ fila.dia|date:'d/m' }}: {{ fila.total }} acciones">
+                <div class="pila">{% for nombre, n, alto in fila.partes %}{% if n %}<span class="serie-{{ forloop.counter }}" style="height:{{ alto }}%" title="{{ nombre }}: {{ n }}"></span>{% endif %}{% endfor %}</div>
+                <small>{{ fila.total }}</small>
+                <em>{{ fila.dia|date:"d/m" }}</em>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="tablero-dos">
+        <section class="tablero-caja">
+            <h2>Productos con más interés <small>favoritos + listas + consultas</small></h2>
+            {% for p in productos %}
+            <div class="barra-fila"><span class="etiqueta">{{ p.nombre }} <small>{{ p.puesto }}</small></span><span class="barra"><span style="width:{{ p.ancho }}%"></span></span><b>{{ p.interes }}</b></div>
+            {% empty %}<p class="vacio">Todavía no hay interacciones.</p>{% endfor %}
+        </section>
+        <section class="tablero-caja">
+            <h2>Productos por categoría</h2>
+            {% for c in categorias %}
+            <div class="barra-fila"><span class="etiqueta">{{ c.nombre }}</span><span class="barra naranja"><span style="width:{{ c.ancho }}%"></span></span><b>{{ c.n }}</b></div>
+            {% empty %}<p class="vacio">No hay productos publicados.</p>{% endfor %}
+            <h2 class="mt">Puestos por mercado</h2>
+            {% for m in mercados %}
+            <div class="barra-fila"><span class="etiqueta">{{ m.nombre }}</span><span class="barra maiz"><span style="width:{{ m.ancho }}%"></span></span><b>{{ m.n }}</b></div>
+            {% empty %}<p class="vacio">Todavía no hay puestos.</p>{% endfor %}
+        </section>
+    </div>
+
+    <section class="tablero-caja">
+        <h2>Interacciones de los vendedores <small>últimos {{ dias }} días en ventas</small></h2>
+        <div class="tablero-tabla">
+        <table>
+            <thead><tr><th>Vendedor</th><th>Puesto</th><th>Productos</th><th>Ventas marcadas</th><th>Consultas recibidas</th><th>Respuestas</th><th>Favoritos recibidos</th><th>Actividad</th></tr></thead>
+            <tbody>
+            {% for v in vendedores %}
+            <tr>
+                <td>{{ v.nombre }}{% if v.verificado %} <span class="sello">Verificado</span>{% endif %}</td>
+                <td>{{ v.puesto }}{% if v.numero %} · {{ v.numero }}{% endif %}</td>
+                <td>{{ v.productos }}</td><td>{{ v.ventas }}</td><td>{{ v.chats }}</td><td>{{ v.respuestas }}</td><td>{{ v.favoritos }}</td>
+                <td class="celda-barra"><span class="barra"><span style="width:{{ v.ancho }}%"></span></span>{{ v.interacciones }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="8" class="vacio">Todavía no hay vendedores con puesto.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
