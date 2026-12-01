@@ -45,3 +45,13 @@ class VendedoresDemoTests(TestCase):
         puestos = Puesto.objects.filter(vendedor__username__startswith='demo_')
         self.assertEqual(puestos.count(), 10)
         self.assertEqual(set(puestos.values_list('mercado__nombre', flat=True)), {'Mercado Mayorista Señor de Huanca'})
+
+    def test_publicados_durante_la_ultima_semana(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        ahora = timezone.now()
+        fechas = list(Producto.objects.values_list('fecha_publicacion', flat=True))
+        self.assertTrue(all(ahora - timedelta(days=7) <= f <= ahora for f in fechas))
+        self.assertGreater(len({f.date() for f in fechas}), 4)
+        for p in Producto.objects.all():
+            self.assertEqual(p.fecha_vencimiento - p.fecha_publicacion, timedelta(days=30))
