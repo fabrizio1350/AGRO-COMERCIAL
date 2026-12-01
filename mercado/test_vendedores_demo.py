@@ -1,6 +1,9 @@
+from io import StringIO
+
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.contrib.auth.models import User
+from django.urls import reverse
 
 from mercado.models import Producto
 
@@ -90,7 +93,7 @@ class PanelesAdminTests(TestCase):
         self.assertContains(general, 'Interacciones de los vendedores')
         self.assertContains(general, 'Rosa Quispe')
         compradores = self.client.get(base + 'panel/compradores/')
-        self.assertContains(compradores, 'Compradores con más interacciones')
+        self.assertContains(compradores, '¿Quién usa más la página?')
         self.assertContains(compradores, 'Andrea Paredes')
         self.assertContains(compradores, 'preguntó por')
         self.assertContains(self.client.get(base), 'Interacciones de los compradores')
@@ -106,3 +109,71 @@ class PanelesAdminTests(TestCase):
     def test_borrar_quita_tambien_compradores(self):
         call_command('crear_vendedores_demo', '--borrar', stdout=open('/dev/null', 'w'))
         self.assertFalse(User.objects.filter(username__startswith='demo_').exists())
+
+
+class FichaCompradorTests(TestCase):
+    """Ficha del comprador en el admin, su recorrido por la web y compras que bajan el stock."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('crear_vendedores_demo', stdout=StringIO())
+        cls.admin = User.objects.create_superuser('jefe', 'jefe@example.com', 'clave-segura-123')
+
+    def test_ficha_muestra_recorrido_consultas_y_compras(self):
+        from mercado.models import VisitaPagina
+        andrea = User.objects.get(username='demo_comp_andrea')
+        self.assertTrue(VisitaPagina.objects.filter(usuario=andrea).exists())
+        self.client.force_login(self.admin)
+        base = reverse('admin:panel_compradores')
+        self.assertContains(self.client.get(base), reverse('admin:panel_comprador_detalle', args=[andrea.pk]))
+        r = self.client.get(reverse('admin:panel_comprador_detalle', args=[andrea.pk]))
+        for texto in ('Cómo navegó por la página', 'Entró a la página de inicio', 'Sus consultas a los vendedores',
+                      'Lo que tiene ahora en su lista', 'Sus compras', 'Bajó'):
+            self.assertContains(r, texto)
+
+    def test_compras_de_ejemplo_quedan_como_ventas_y_bajan_stock(self):
+        from mercado.models import CompraTerminada, VentaPuesto
+        self.assertTrue(CompraTerminada.objects.exists())
+        for compra in CompraTerminada.objects.all():
+            ventas = compra.ventas.all()
+            self.assertTrue(ventas.exists())
+            for v in ventas:
+                self.assertEqual(v.vendedor_id, v.producto.productor_id)
+                self.assertEqual(v.fecha, compra.fecha)
+        self.assertTrue(VentaPuesto.objects.filter(compra__isnull=False).exists())
+        self.assertFalse(Producto.objects.filter(productor__username__startswith='demo_', stock__lt=0).exists())
+
+    def test_ficha_solo_para_el_personal(self):
+        andrea = User.objects.get(username='demo_comp_andrea')
+        url = reverse('admin:panel_comprador_detalle', args=[andrea.pk])
+        comun = User.objects.create_user('comun', password='clave-segura-123')
+        self.client.force_login(comun)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse('admin:panel_comprador_detalle', args=[self.admin.pk])).status_code, 404)
+
+
+class RecorridoTests(TestCase):
+    """El middleware anota las paginas que abre un usuario con sesion (no el personal ni los anonimos)."""
+
+    def setUp(self):
+        self.usuario = User.objects.create_user('compradora', password='clave-segura-123')
+
+    def test_anota_paginas_y_busquedas_sin_repetir(self):
+        from mercado.models import VisitaPagina
+        self.client.get(reverse('inicio'))
+        self.assertFalse(VisitaPagina.objects.exists())  # sin sesion no se anota nada
+        self.client.force_login(self.usuario)
+        self.client.get(reverse('inicio'))
+        self.client.get(reverse('inicio'))  # recargar no repite
+        self.client.get(reverse('catalogo') + '?q=papa')
+        titulos = list(VisitaPagina.objects.filter(usuario=self.usuario).order_by('fecha').values_list('titulo', flat=True))
+        self.assertEqual(titulos, ['Entró a la página de inicio', 'Buscó «papa»'])
+        self.assertEqual(VisitaPagina.objects.get(busqueda='papa').ruta, '/catalogo/?q=papa')
+
+    def test_no_anota_al_personal(self):
+        from mercado.models import VisitaPagina
+        jefe = User.objects.create_superuser('jefe2', 'j@example.com', 'clave-segura-123')
+        self.client.force_login(jefe)
+        self.client.get(reverse('inicio'))
+        self.assertFalse(VisitaPagina.objects.exists())
