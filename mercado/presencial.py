@@ -511,12 +511,32 @@ def lista(request):
     })
 
 
+def registrar_ventas_de_compra(compra, productos, fecha=None):
+    """Cada producto comprado queda como venta del vendedor (VentaPuesto) y baja su stock.
+    Si ya no queda tanto stock se registra lo que habia. 'productos' es [(producto, cantidad, precio)]."""
+    ventas = []
+    fecha = fecha or timezone.now()
+    for producto, cantidad, precio in productos:
+        if producto.productor_id == compra.comprador_id:
+            continue
+        stock = Producto.objects.select_for_update().filter(pk=producto.pk).values_list('stock', flat=True).first() or 0
+        cantidad = min(int(cantidad), stock)
+        if cantidad < 1:
+            continue
+        Producto.objects.filter(pk=producto.pk).update(stock=F('stock') - cantidad, stock_actualizado=fecha)
+        venta = VentaPuesto.objects.create(producto=producto, vendedor_id=producto.productor_id, cantidad=cantidad,
+                                           precio_unitario=precio, compra=compra)
+        ventas.append(venta)
+    return ventas
+
+
 @login_required
 @require_POST
 @transaction.atomic
 def terminar_compra(request):
     """El comprador ya fue al mercado: su lista se guarda en el historial y queda vacia.
-    Solo toca su propia lista. No cobra nada ni cambia el stock (eso lo hace el vendedor con "Vendí")."""
+    Solo toca su propia lista. No cobra nada (se paga en el puesto), pero cada producto queda como venta
+    del vendedor y baja su stock, igual que si el vendedor hubiera marcado "Vendí"."""
     items, grupos = lista_agrupada(request.user)
     if not items:
         messages.info(request, 'Tu lista ya está vacía.')
@@ -530,7 +550,10 @@ def terminar_compra(request):
         } for i in g['items']],
     } for g in grupos]
     total = sum((g['total'] for g in grupos), Decimal('0')).quantize(Decimal('0.01'))
-    CompraTerminada.objects.create(comprador=request.user, total=total, productos=len(items), puestos=len(grupos), detalle=detalle)
+    compra = CompraTerminada.objects.create(comprador=request.user, total=total, productos=len(items),
+                                            puestos=len(grupos), detalle=detalle)
+    registrar_ventas_de_compra(compra, [(i.producto, i.cantidad, i.precio_aplicado()) for i in items
+                                        if i.producto.esta_publicado()])
     ItemCarrito.objects.filter(pk__in=[i.pk for i in items], comprador=request.user).delete()
     messages.success(request, f'Terminaste tu compra de S/ {total}. Tu lista quedó vacía y la guardamos en tus compras terminadas.')
     return redirect('carrito')
