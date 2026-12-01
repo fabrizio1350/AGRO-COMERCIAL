@@ -91,6 +91,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'mercado.seguridad.CabecerasSeguridadMiddleware',
     'mercado.seguridad.ProteccionAdminMiddleware',
+    'mercado.recorrido.RecorridoMiddleware',
 ]
 
 ROOT_URLCONF = 'agro_comercial.urls'
